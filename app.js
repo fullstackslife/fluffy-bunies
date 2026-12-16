@@ -1,7 +1,8 @@
 /**
  * Don't Think About Fluffy Bunnies
  * Vanilla JS only. Tonight's Routine is the main feature.
- * For ages 8 to 11. No external libraries, no audio files, no analytics.
+ * For ages 8 to 11. No external libraries, no analytics, no ElevenLabs API.
+ * Spoken MP3s live under audio/ and are optional until files are present.
  */
 
 (function () {
@@ -213,6 +214,7 @@
   function stopAllSounds() {
     stopStandaloneSound();
     stopRoutineNoise(true);
+    if (typeof stopAllSpoken === "function") stopAllSpoken();
   }
 
   function buildSoundNodes(ctx, kind, destination) {
@@ -300,6 +302,215 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Spoken MP3s from audio/manifest (optional until files exist)
+  // ---------------------------------------------------------------------------
+
+  const SPOKEN_VOLUME_CAP = 0.35;
+  const MANIFEST_URL = "audio/audio-manifest.json";
+  const audioAvailability = Object.create(null);
+  let audioManifest = [];
+  let breathingClips = [];
+  let bedtimeClips = [];
+  let storyEntries = [];
+  let guidedClipIndex = 0;
+  let guidedVoiceOff = false;
+  let guidedMode = false;
+  let bedtimeVoiceEnabled = false;
+  let bedtimeVoiceGain = 1;
+  let activeSpoken = null;
+  let activeStoryId = null;
+  let storyProgressRaf = null;
+
+  function audioPath(folder, filename) {
+    return "audio/" + folder + "/" + filename;
+  }
+
+  function clipPhaseForFilename(filename) {
+    const name = String(filename || "").toLowerCase();
+    if (name.indexOf("inhale") === 0 || name.indexOf("last-one") === 0) return "inhale";
+    if (name.indexOf("hold") === 0 || name.indexOf("eyes-heavy") === 0 || name.indexOf("doing-great") === 0) {
+      return "hold";
+    }
+    if (name.indexOf("exhale") === 0 || name.indexOf("sleep-now") === 0) return "exhale";
+    return "hold";
+  }
+
+  function probeAudioFile(url) {
+    if (Object.prototype.hasOwnProperty.call(audioAvailability, url)) {
+      return Promise.resolve(audioAvailability[url]);
+    }
+    return fetch(url, { method: "HEAD", cache: "no-store" })
+      .then(function (res) {
+        const ok = !!(res && res.ok);
+        audioAvailability[url] = ok;
+        return ok;
+      })
+      .catch(function () {
+        audioAvailability[url] = false;
+        return false;
+      });
+  }
+
+  function stopSpokenClip() {
+    if (!activeSpoken) return;
+    try {
+      activeSpoken.pause();
+      activeSpoken.removeAttribute("src");
+      activeSpoken.load();
+    } catch (_) {
+      /* ignore */
+    }
+    activeSpoken = null;
+  }
+
+  function playSpokenClip(url, volumeScale) {
+    if (!url || !audioAvailability[url]) return null;
+    stopSpokenClip();
+    const el = new Audio(url);
+    el.preload = "auto";
+    const scale = volumeScale == null ? 1 : clamp(volumeScale, 0, 1);
+    el.volume = clamp(SPOKEN_VOLUME_CAP * scale, 0, SPOKEN_VOLUME_CAP);
+    activeSpoken = el;
+    const playPromise = el.play();
+    if (playPromise && typeof playPromise.catch === "function") {
+      playPromise.catch(function () {
+        /* ignore autoplay or missing decode issues */
+      });
+    }
+    el.addEventListener("ended", function () {
+      if (activeSpoken === el) activeSpoken = null;
+    });
+    el.addEventListener("error", function () {
+      if (activeSpoken === el) activeSpoken = null;
+    });
+    return el;
+  }
+
+  function stopStoryPlayback() {
+    if (storyProgressRaf) {
+      cancelAnimationFrame(storyProgressRaf);
+      storyProgressRaf = null;
+    }
+    const players = document.querySelectorAll("[data-story-audio]");
+    players.forEach(function (audioEl) {
+      try {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+      } catch (_) {
+        /* ignore */
+      }
+    });
+    activeStoryId = null;
+    document.querySelectorAll("[data-story-progress]").forEach(function (bar) {
+      bar.style.width = "0%";
+    });
+  }
+
+  function stopAllSpoken() {
+    stopSpokenClip();
+    stopStoryPlayback();
+  }
+
+  function loadAudioManifest() {
+    return fetch(MANIFEST_URL, { cache: "no-store" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("manifest missing");
+        return res.json();
+      })
+      .then(function (data) {
+        audioManifest = Array.isArray(data) ? data : [];
+        const breathing = audioManifest.filter(function (item) {
+          return item && item.section === "breathing";
+        });
+        const bedtime = audioManifest.filter(function (item) {
+          return item && item.section === "bedtime";
+        });
+        const stories = audioManifest.filter(function (item) {
+          return item && item.section === "stories";
+        });
+
+        return Promise.all(
+          breathing.concat(bedtime).concat(stories).map(function (item) {
+            const url = audioPath(item.folder, item.filename);
+            return probeAudioFile(url).then(function (ok) {
+              return { item: item, url: url, ok: ok };
+            });
+          })
+        ).then(function (results) {
+          breathingClips = results
+            .filter(function (r) {
+              return r.ok && r.item.section === "breathing";
+            })
+            .map(function (r) {
+              return {
+                id: r.item.id,
+                filename: r.item.filename,
+                url: r.url,
+                phase: clipPhaseForFilename(r.item.filename)
+              };
+            });
+          bedtimeClips = results
+            .filter(function (r) {
+              return r.ok && r.item.section === "bedtime";
+            })
+            .map(function (r) {
+              return {
+                id: r.item.id,
+                filename: r.item.filename,
+                url: r.url,
+                title: r.item.title
+              };
+            });
+          bedtimeVoiceEnabled = bedtimeClips.length > 0;
+          storyEntries = results
+            .filter(function (r) {
+              return r.ok && r.item.section === "stories";
+            })
+            .map(function (r) {
+              return {
+                id: r.item.id,
+                filename: r.item.filename,
+                url: r.url,
+                title: r.item.title
+              };
+            });
+          return {
+            breathingCount: breathingClips.length,
+            bedtimeCount: bedtimeClips.length,
+            storyCount: storyEntries.length
+          };
+        });
+      })
+      .catch(function () {
+        audioManifest = [];
+        breathingClips = [];
+        bedtimeClips = [];
+        storyEntries = [];
+        bedtimeVoiceEnabled = false;
+        return { breathingCount: 0, bedtimeCount: 0, storyCount: 0 };
+      });
+  }
+
+  function playGuidedClipForPhase(phaseName) {
+    if (!guidedMode || guidedVoiceOff || !breathingClips.length) return;
+    let safety = breathingClips.length;
+    while (safety--) {
+      const clip = breathingClips[guidedClipIndex % breathingClips.length];
+      guidedClipIndex = (guidedClipIndex + 1) % breathingClips.length;
+      if (clip.phase === phaseName) {
+        playSpokenClip(clip.url, 1);
+        return;
+      }
+    }
+  }
+
+  function playBedtimeClipAtIndex(index) {
+    if (!bedtimeVoiceEnabled || !bedtimeClips.length) return;
+    if (index < 0 || index >= bedtimeClips.length) return;
+    playSpokenClip(bedtimeClips[index].url, bedtimeVoiceGain);
+  }
+
+  // ---------------------------------------------------------------------------
   // Shared breathe (Inhale 4, Hold 2, Exhale 6)
   // ---------------------------------------------------------------------------
 
@@ -309,14 +520,16 @@
     { name: "Exhale", seconds: 6, className: "phase-exhale" }
   ];
 
-  function createBreather(circleEl, phaseEl, countEl, peekEl) {
+  function createBreather(circleEl, phaseEl, countEl, peekEl, options) {
+    const opts = options || {};
     const state = {
       running: false,
       phaseIndex: 0,
       phaseStart: 0,
       cycles: 0,
       raf: null,
-      peekTimer: null
+      peekTimer: null,
+      endAt: 0
     };
 
     function setPhaseClass(className) {
@@ -339,8 +552,15 @@
       }, 3500);
     }
 
-    function stop() {
+    function notifyPhase(phase) {
+      if (typeof opts.onPhaseStart === "function") {
+        opts.onPhaseStart(phase.name.toLowerCase(), state.cycles);
+      }
+    }
+
+    function clearBreath(notifyStop) {
       state.running = false;
+      state.endAt = 0;
       if (state.raf) {
         cancelAnimationFrame(state.raf);
         state.raf = null;
@@ -348,10 +568,19 @@
       setPhaseClass("");
       phaseEl.textContent = "Ready";
       countEl.textContent = "";
+      if (notifyStop && typeof opts.onStop === "function") opts.onStop();
+    }
+
+    function stop() {
+      clearBreath(true);
     }
 
     function tick() {
       if (!state.running) return;
+      if (state.endAt && Date.now() >= state.endAt) {
+        stop();
+        return;
+      }
       const phase = BREATH_PHASES[state.phaseIndex];
       const elapsed = (Date.now() - state.phaseStart) / 1000;
       const left = Math.ceil(phase.seconds - elapsed);
@@ -367,17 +596,21 @@
         const next = BREATH_PHASES[state.phaseIndex];
         setPhaseClass(next.className);
         state.phaseStart = Date.now();
+        notifyPhase(next);
       }
       state.raf = requestAnimationFrame(tick);
     }
 
-    function start() {
-      stop();
+    function start(startOptions) {
+      const startOpts = startOptions || {};
+      clearBreath(false);
       state.running = true;
       state.phaseIndex = 0;
       state.phaseStart = Date.now();
       state.cycles = 0;
+      state.endAt = startOpts.durationMs ? Date.now() + startOpts.durationMs : 0;
       setPhaseClass(BREATH_PHASES[0].className);
+      notifyPhase(BREATH_PHASES[0]);
       tick();
     }
 
@@ -396,17 +629,17 @@
 
   const ROUTINE_LINES = [
     "Don't think about fluffy bunnies.",
-    "Don't think about their soft ears.",
-    "Don't think about them hopping.",
-    "Don't think about tiny warm paws.",
-    "Don't think about a soft burrow.",
-    "Don't think about fluffy tails.",
-    "Don't think about bunnies at all.",
-    "Think about the quiet night sky.",
-    "Think about a still, quiet room.",
-    "Think about the dark sky above you.",
-    "Think about soft air and quiet.",
-    "Let the night be kind."
+    "Don't think about their soft, floppy ears.",
+    "Don't think about their little pink noses.",
+    "Don't think about them hopping, hop, hop, hop.",
+    "Don't think about them curling up in a pile.",
+    "Don't think about the smallest one yawning.",
+    "Don't think about them closing their eyes.",
+    "Don't think about how warm and sleepy they are.",
+    "Only think about your own slow breathing.",
+    "Only think about how heavy your eyes feel.",
+    "The bunnies are all asleep now.",
+    "Goodnight. Don't think about fluffy bunnies."
   ];
 
   const ROUTINE_SPAWN_RANGES = [
@@ -453,7 +686,18 @@
     document.getElementById("breathe-circle"),
     document.getElementById("breathe-phase"),
     document.getElementById("breathe-count"),
-    document.getElementById("breathe-peek")
+    document.getElementById("breathe-peek"),
+    {
+      onPhaseStart: function (phaseName) {
+        if (guidedMode) playGuidedClipForPhase(phaseName);
+      },
+      onStop: function () {
+        if (guidedMode) {
+          guidedMode = false;
+          stopSpokenClip();
+        }
+      }
+    }
   );
 
   const routineBreather = createBreather(
@@ -639,12 +883,15 @@
     if (skyElapsed >= getActiveSkyMs()) {
       routineLine.classList.remove("visible");
       routineLine.textContent = "";
+      stopSpokenClip();
       return;
     }
-    const text = ROUTINE_LINES[routine.lineIndex % ROUTINE_LINES.length];
+    const lineIndex = routine.lineIndex % ROUTINE_LINES.length;
+    const text = ROUTINE_LINES[lineIndex];
     routine.lineIndex += 1;
     routineLine.textContent = text;
     routineLine.classList.add("visible");
+    playBedtimeClipAtIndex(lineIndex);
     const hold = prefersReducedMotion() ? 5000 : 14000;
     const gap = prefersReducedMotion() ? 1200 : 4500;
     routine.lineTimer = window.setTimeout(function () {
@@ -691,6 +938,10 @@
       if (remaining <= FINAL_FADE_MS) {
         const t = 1 - remaining / FINAL_FADE_MS;
         setRoutineVeil(clamp(0.72 + t * 0.28, 0.72, 1));
+        bedtimeVoiceGain = clamp(1 - t, 0, 1);
+        if (activeSpoken) {
+          activeSpoken.volume = clamp(SPOKEN_VOLUME_CAP * bedtimeVoiceGain, 0, SPOKEN_VOLUME_CAP);
+        }
         if (audioCtx && routineGain) {
           const target = ROUTINE_VOLUME_CAP * (1 - t);
           routineGain.gain.setTargetAtTime(Math.max(0, target), audioCtx.currentTime, 0.5);
@@ -713,6 +964,7 @@
     routinePhaseSky.hidden = false;
     setRoutineVeil(1);
     stopRoutineNoise(false);
+    stopSpokenClip();
     await releaseWakeLock();
     routineLine.classList.remove("visible");
     routineLine.textContent = "";
@@ -726,7 +978,9 @@
     if (routine.active) return;
 
     pageBreather.stop();
+    guidedMode = false;
     stopAllSounds();
+    stopStoryPlayback();
 
     routine.active = true;
     routine.ended = false;
@@ -737,6 +991,7 @@
     routine.phase = "breathe";
     routine.stage = 0;
     routine.lineIndex = 0;
+    bedtimeVoiceGain = 1;
     routine.scrollY = window.scrollY || 0;
     routine.wakeTipShown = false;
 
@@ -776,8 +1031,10 @@
     routine.active = false;
     routine.ended = false;
     routine.phase = "idle";
+    bedtimeVoiceGain = 1;
 
     stopRoutineNoise(false);
+    stopSpokenClip();
     await releaseWakeLock();
     resetHoldUi(btnRoutineStop);
     resetHoldUi(routineEnd);
@@ -914,12 +1171,39 @@
   // Page Breathe
   // ---------------------------------------------------------------------------
 
+  const btnGuidedBreathe = document.getElementById("btn-guided-breathe");
+  const voiceToggleWrap = document.getElementById("voice-toggle-wrap");
+  const voiceOffToggle = document.getElementById("voice-off-toggle");
+
   document.getElementById("btn-breathe-start").addEventListener("click", function () {
+    guidedMode = false;
+    stopSpokenClip();
     pageBreather.start();
   });
   document.getElementById("btn-breathe-stop").addEventListener("click", function () {
+    guidedMode = false;
+    stopSpokenClip();
     pageBreather.stop();
   });
+
+  if (btnGuidedBreathe) {
+    btnGuidedBreathe.addEventListener("click", async function () {
+      stopStoryPlayback();
+      stopStandaloneSound();
+      await resumeAudio();
+      guidedMode = true;
+      guidedClipIndex = 0;
+      guidedVoiceOff = !!(voiceOffToggle && voiceOffToggle.checked);
+      pageBreather.start({ durationMs: 3 * 60 * 1000 });
+    });
+  }
+
+  if (voiceOffToggle) {
+    voiceOffToggle.addEventListener("change", function () {
+      guidedVoiceOff = !!voiceOffToggle.checked;
+      if (guidedVoiceOff) stopSpokenClip();
+    });
+  }
 
   // ---------------------------------------------------------------------------
   // Bunny Patrol
@@ -1044,6 +1328,8 @@
   document.querySelectorAll("[data-sound-play]").forEach(function (btn) {
     btn.addEventListener("click", async function () {
       const kind = btn.getAttribute("data-sound-play");
+      stopStoryPlayback();
+      stopSpokenClip();
       await resumeAudio();
       playStandaloneSound(kind);
       writeStorage(STORAGE.soundKind, kind);
@@ -1062,11 +1348,133 @@
   });
 
   // ---------------------------------------------------------------------------
+  // Stories
+  // ---------------------------------------------------------------------------
+
+  const storyList = document.getElementById("story-list");
+
+  function updateStoryProgress(audioEl, fillEl) {
+    if (!audioEl || !fillEl) return;
+    function tick() {
+      if (audioEl.paused || audioEl.ended) {
+        storyProgressRaf = null;
+        if (audioEl.ended) fillEl.style.width = "100%";
+        return;
+      }
+      const dur = audioEl.duration;
+      if (dur && isFinite(dur) && dur > 0) {
+        fillEl.style.width = clamp((audioEl.currentTime / dur) * 100, 0, 100) + "%";
+      }
+      storyProgressRaf = requestAnimationFrame(tick);
+    }
+    if (storyProgressRaf) cancelAnimationFrame(storyProgressRaf);
+    storyProgressRaf = requestAnimationFrame(tick);
+  }
+
+  function renderStories() {
+    if (!storyList) return;
+    storyList.innerHTML = "";
+    if (!storyEntries.length) return;
+
+    storyEntries.forEach(function (story) {
+      const row = document.createElement("div");
+      row.className = "story-item";
+      row.setAttribute("data-story-id", story.id);
+
+      const title = document.createElement("span");
+      title.className = "story-name";
+      title.textContent = story.title;
+
+      const controls = document.createElement("div");
+      controls.className = "story-controls";
+
+      const playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "btn btn-small";
+      playBtn.setAttribute("aria-label", "Play " + story.title);
+      playBtn.textContent = "Play";
+
+      const stopBtn = document.createElement("button");
+      stopBtn.type = "button";
+      stopBtn.className = "btn btn-small btn-ghost";
+      stopBtn.setAttribute("aria-label", "Stop " + story.title);
+      stopBtn.textContent = "Stop";
+
+      const progressWrap = document.createElement("div");
+      progressWrap.className = "story-progress";
+      progressWrap.setAttribute("aria-hidden", "true");
+      const progressFill = document.createElement("div");
+      progressFill.className = "story-progress-fill";
+      progressFill.setAttribute("data-story-progress", story.id);
+      progressWrap.appendChild(progressFill);
+
+      const audioEl = document.createElement("audio");
+      audioEl.setAttribute("data-story-audio", story.id);
+      audioEl.preload = "metadata";
+      audioEl.src = story.url;
+      audioEl.volume = SPOKEN_VOLUME_CAP;
+
+      playBtn.addEventListener("click", async function () {
+        stopStandaloneSound();
+        stopSpokenClip();
+        stopStoryPlayback();
+        await resumeAudio();
+        activeStoryId = story.id;
+        try {
+          audioEl.currentTime = 0;
+        } catch (_) {
+          /* ignore */
+        }
+        const playPromise = audioEl.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(function () {
+            activeStoryId = null;
+          });
+        }
+        updateStoryProgress(audioEl, progressFill);
+      });
+
+      stopBtn.addEventListener("click", function () {
+        try {
+          audioEl.pause();
+          audioEl.currentTime = 0;
+        } catch (_) {
+          /* ignore */
+        }
+        progressFill.style.width = "0%";
+        if (activeStoryId === story.id) activeStoryId = null;
+      });
+
+      audioEl.addEventListener("ended", function () {
+        progressFill.style.width = "100%";
+        if (activeStoryId === story.id) activeStoryId = null;
+      });
+
+      controls.appendChild(playBtn);
+      controls.appendChild(stopBtn);
+      row.appendChild(title);
+      row.appendChild(controls);
+      row.appendChild(progressWrap);
+      row.appendChild(audioEl);
+      storyList.appendChild(row);
+    });
+  }
+
+  function revealGuidedBreathingUi() {
+    if (breathingClips.length && btnGuidedBreathe) {
+      btnGuidedBreathe.hidden = false;
+    }
+    if (breathingClips.length && voiceToggleWrap) {
+      voiceToggleWrap.hidden = false;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
   // Service worker
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v10-routine";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v11-audio";
     var reloading = false;
 
     function fluffyReloadOnce() {
@@ -1096,4 +1504,9 @@
   }
 
   setRoutineVeil(0);
+
+  loadAudioManifest().then(function () {
+    revealGuidedBreathingUi();
+    renderStories();
+  });
 })();

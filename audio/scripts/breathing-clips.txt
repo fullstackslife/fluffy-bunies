@@ -1,0 +1,9 @@
+inhale.mp3 | Breathe in, slow and easy.
+hold.mp3 | Hold, nice and still.
+exhale.mp3 | Let it out, slow.
+inhale-again.mp3 | Again. Breathe in.
+exhale-again.mp3 | And let it out.
+eyes-heavy.mp3 | Your eyes are getting heavy.
+doing-great.mp3 | You are doing great.
+last-one.mp3 | Last one. Breathe in.
+sleep-now.mp3 | And out. Time to sleep.

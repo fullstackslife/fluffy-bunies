@@ -1,0 +1,292 @@
+[
+  {
+    "id": "inhale",
+    "section": "breathing",
+    "filename": "inhale.mp3",
+    "folder": "breathing",
+    "title": "Inhale",
+    "textFile": "scripts/breathing-clips.txt",
+    "characterEstimate": 26,
+    "status": "planned"
+  },
+  {
+    "id": "hold",
+    "section": "breathing",
+    "filename": "hold.mp3",
+    "folder": "breathing",
+    "title": "Hold",
+    "textFile": "scripts/breathing-clips.txt",
+    "characterEstimate": 21,
+    "status": "planned"
+  },
+  {
+    "id": "exhale",
+    "section": "breathing",
+    "filename": "exhale.mp3",
+    "folder": "breathing",
+    "title": "Exhale",
+    "textFile": "scripts/breathing-clips.txt",
+    "characterEstimate": 17,
+    "status": "planned"
+  },
+  {
+    "id": "inhale-again",
+    "section": "breathing",
+    "filename": "inhale-again.mp3",
+    "folder": "breathing",
+    "title": "Inhale again",
+    "textFile": "scripts/breathing-clips.txt",
+    "characterEstimate": 18,
+    "status": "planned"
+  },
+  {
+    "id": "exhale-again",
+    "section": "breathing",
+    "filename": "exhale-again.mp3",
+    "folder": "breathing",
+    "title": "Exhale again",
+    "textFile": "scripts/breathing-clips.txt",
+    "characterEstimate": 15,
+    "status": "planned"
+  },
+  {
+    "id": "eyes-heavy",
+    "section": "breathing",
+    "filename": "eyes-heavy.mp3",
+    "folder": "breathing",
+    "title": "Eyes heavy",
+    "textFile": "scripts/breathing-clips.txt",
+    "characterEstimate": 28,
+    "status": "planned"
+  },
+  {
+    "id": "doing-great",
+    "section": "breathing",
+    "filename": "doing-great.mp3",
+    "folder": "breathing",
+    "title": "Doing great",
+    "textFile": "scripts/breathing-clips.txt",
+    "characterEstimate": 20,
+    "status": "planned"
+  },
+  {
+    "id": "last-one",
+    "section": "breathing",
+    "filename": "last-one.mp3",
+    "folder": "breathing",
+    "title": "Last one",
+    "textFile": "scripts/breathing-clips.txt",
+    "characterEstimate": 21,
+    "status": "planned"
+  },
+  {
+    "id": "sleep-now",
+    "section": "breathing",
+    "filename": "sleep-now.mp3",
+    "folder": "breathing",
+    "title": "Sleep now",
+    "textFile": "scripts/breathing-clips.txt",
+    "characterEstimate": 23,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-01",
+    "section": "bedtime",
+    "filename": "bedtime-01.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 1",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 33,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-02",
+    "section": "bedtime",
+    "filename": "bedtime-02.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 2",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 42,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-03",
+    "section": "bedtime",
+    "filename": "bedtime-03.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 3",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 42,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-04",
+    "section": "bedtime",
+    "filename": "bedtime-04.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 4",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 46,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-05",
+    "section": "bedtime",
+    "filename": "bedtime-05.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 5",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 44,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-06",
+    "section": "bedtime",
+    "filename": "bedtime-06.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 6",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 43,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-07",
+    "section": "bedtime",
+    "filename": "bedtime-07.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 7",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 42,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-08",
+    "section": "bedtime",
+    "filename": "bedtime-08.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 8",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 47,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-09",
+    "section": "bedtime",
+    "filename": "bedtime-09.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 9",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 41,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-10",
+    "section": "bedtime",
+    "filename": "bedtime-10.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 10",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 42,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-11",
+    "section": "bedtime",
+    "filename": "bedtime-11.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 11",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 31,
+    "status": "planned"
+  },
+  {
+    "id": "bedtime-12",
+    "section": "bedtime",
+    "filename": "bedtime-12.mp3",
+    "folder": "bedtime",
+    "title": "Bedtime 12",
+    "textFile": "scripts/bedtime-lines.txt",
+    "characterEstimate": 44,
+    "status": "planned"
+  },
+  {
+    "id": "story-01",
+    "section": "stories",
+    "filename": "story-01-the-bunny-who-was-not-being-thought-about.mp3",
+    "folder": "stories",
+    "title": "The Bunny Who Was Not Being Thought About",
+    "textFile": "scripts/stories.md",
+    "characterEstimate": 6000,
+    "status": "planned"
+  },
+  {
+    "id": "story-02",
+    "section": "stories",
+    "filename": "story-02-the-long-yawn.mp3",
+    "folder": "stories",
+    "title": "The Long Yawn",
+    "textFile": "scripts/stories.md",
+    "characterEstimate": 6000,
+    "status": "planned"
+  },
+  {
+    "id": "story-03",
+    "section": "stories",
+    "filename": "story-03-the-quiet-burrow.mp3",
+    "folder": "stories",
+    "title": "The Quiet Burrow",
+    "textFile": "scripts/stories.md",
+    "characterEstimate": 6000,
+    "status": "planned"
+  },
+  {
+    "id": "story-04",
+    "section": "stories",
+    "filename": "story-04-counting-breaths-not-bunnies.mp3",
+    "folder": "stories",
+    "title": "Counting Breaths, Not Bunnies",
+    "textFile": "scripts/stories.md",
+    "characterEstimate": 6000,
+    "status": "planned"
+  },
+  {
+    "id": "story-05",
+    "section": "stories",
+    "filename": "story-05-goodnight-fluffy-bunnies.mp3",
+    "folder": "stories",
+    "title": "Goodnight, Fluffy Bunnies",
+    "textFile": "scripts/stories.md",
+    "characterEstimate": 6000,
+    "status": "planned"
+  },
+  {
+    "id": "sample-01-sarah",
+    "section": "samples",
+    "filename": "sample-01-sarah.mp3",
+    "folder": "samples",
+    "title": "Sample Sarah",
+    "textFile": "samples/README.md",
+    "characterEstimate": 296,
+    "status": "sample"
+  },
+  {
+    "id": "sample-02-alice",
+    "section": "samples",
+    "filename": "sample-02-alice.mp3",
+    "folder": "samples",
+    "title": "Sample Alice",
+    "textFile": "samples/README.md",
+    "characterEstimate": 296,
+    "status": "sample"
+  },
+  {
+    "id": "sample-03-lily",
+    "section": "samples",
+    "filename": "sample-03-lily.mp3",
+    "folder": "samples",
+    "title": "Sample Lily",
+    "textFile": "samples/README.md",
+    "characterEstimate": 296,
+    "status": "sample"
+  }
+]

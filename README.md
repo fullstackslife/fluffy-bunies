@@ -14,7 +14,7 @@ Before starting, pick a length (10, 15, or 20 minutes, default 15) and a sound (
 
 ## Breathe
 
-A quiet breathing circle for ages 8 to 11: inhale 4, hold 2, exhale 6. The same timing is used in Phase 1 of Tonight's Routine.
+A quiet breathing circle for ages 8 to 11: inhale 4, hold 2, exhale 6. The same timing is used in Phase 1 of Tonight's Routine. When breathing clips are present, Play Guided Breathing speaks them in time with the circle. Voice off keeps the circle silent.
 
 ## Bunny Patrol
 
@@ -23,6 +23,14 @@ A night sky where cute bunnies fade in. Tap one and it stays a bunny, closes its
 ## Sounds
 
 Brown Noise, Soft Rain, and Wind, made with the Web Audio API only. Play, Stop, and a volume slider. Only one sound at a time.
+
+## Stories
+
+Slow bunny bedtime stories. Each story appears only when its MP3 is present in `audio/stories/`. Play, Stop, and a simple progress bar. Only one story at a time.
+
+## Audio
+
+All spoken audio is pre-rendered with ElevenLabs outside this repo. No API key is in the repo. Files live in `audio/`. The manifest is `audio/audio-manifest.json`. The budget is `audio/BUDGET.md`. Approval samples are in `audio/samples/` for listening only and are not shown in the UI. Adding a finished MP3 with a manifest filename needs no code change.
 
 ## Run locally
 
