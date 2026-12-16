@@ -1,7 +1,7 @@
 {
   "name": "Don't Think About Fluffy Bunnies",
   "short_name": "Fluffy Bunnies",
-  "description": "A sleepy reverse-psychology app to help you fall asleep. Don't think about fluffy bunnies.",
+  "description": "A bedtime add-on for ages 8 to 11. Don't think about fluffy bunnies.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

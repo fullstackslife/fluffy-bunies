@@ -1,88 +1,40 @@
-/* Don't Think About Fluffy Bunnies - offline cache for GitHub Pages */
-const CACHE_NAME = "fluffy-bunnies-v9-night-only";
-const CORE_FILES = [
+/* Don't Think About Fluffy Bunnies service worker
+   Network-first so new pushes are not served stale. */
+
+const CACHE = "fluffy-bunnies-v10-routine";
+const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
-  "./styles.css?v=9",
   "./app.js",
-  "./app.js?v=9",
-  "./manifest.webmanifest",
-  "./manifest.webmanifest?v=9",
-  "./icon-192.svg",
-  "./icon-192.svg?v=9",
-  "./icon-512.svg",
-  "./sw.js"
+  "./sw.js",
 ];
 
-function isCoreRequest(request) {
-  const url = new URL(request.url);
-  const path = url.pathname;
-  const file = path.split("/").pop() || "";
-  if (request.mode === "navigate") return true;
-  if (file === "" || file === "index.html") return true;
-  if (file === "styles.css" || file.indexOf("styles.css") === 0) return true;
-  if (file === "app.js" || file.indexOf("app.js") === 0) return true;
-  if (url.search.indexOf("styles.css") !== -1) return true;
-  if (url.search.indexOf("app.js") !== -1) return true;
-  return false;
-}
-
-self.addEventListener("install", function (event) {
+self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(CORE_FILES);
-    }).then(function () {
-      return self.skipWaiting();
-    })
+    caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener("activate", function (event) {
+self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then(function (keys) {
-      return Promise.all(keys.map(function (key) {
-        return caches.delete(key);
-      }));
-    }).then(function () {
-      return caches.open(CACHE_NAME).then(function (cache) {
-        return cache.addAll(CORE_FILES);
-      });
-    }).then(function () {
-      return self.clients.claim();
-    }).then(function () {
-      return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (clients) {
-        clients.forEach(function (client) {
-          client.postMessage({ type: "FLUFFY_SW_UPDATED", cache: CACHE_NAME });
-        });
-      });
-    })
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))
+    ).then(() => self.clients.claim())
   );
 });
 
-self.addEventListener("fetch", function (event) {
-  if (event.request.method !== "GET") return;
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.method !== "GET") return;
 
-  const core = isCoreRequest(event.request);
-
-  // Network first for index.html, styles.css, and app.js. Never stale-only for those.
   event.respondWith(
-    fetch(event.request).then(function (response) {
-      if (response && response.status === 200 && response.type !== "opaque") {
+    fetch(request)
+      .then((response) => {
         const copy = response.clone();
-        caches.open(CACHE_NAME).then(function (cache) {
-          cache.put(event.request, copy);
-        });
-      }
-      return response;
-    }).catch(function () {
-      return caches.match(event.request).then(function (cached) {
-        if (cached) return cached;
-        if (core || event.request.mode === "navigate") {
-          return caches.match("./index.html");
-        }
-        return undefined;
-      });
-    })
+        caches.open(CACHE).then((cache) => cache.put(request, copy)).catch(() => {});
+        return response;
+      })
+      .catch(() => caches.match(request).then((cached) => cached || caches.match("./index.html")))
   );
 });

@@ -1,17 +1,12 @@
 /**
  * Don't Think About Fluffy Bunnies
- * Vanilla JS only. Bedtime Mode is the primary feature.
- * No external libraries, no audio files, no analytics.
+ * Vanilla JS only. Tonight's Routine is the main feature.
+ * For ages 8 to 11. No external libraries, no audio files, no analytics.
  */
 
 (function () {
   "use strict";
 
-  // ---------------------------------------------------------------------------
-  // Shared helpers
-  // ---------------------------------------------------------------------------
-
-  const pageEl = document.getElementById("page");
   const bunnyTemplate = document.getElementById("bunny-template");
 
   function clamp(n, min, max) {
@@ -22,23 +17,17 @@
     return min + Math.random() * (max - min);
   }
 
-  function randInt(min, max) {
-    return Math.floor(rand(min, max + 1));
-  }
-
   function prefersReducedMotion() {
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
-  /** Clone the SVG bunny from the HTML template. */
   function makeBunnySvg() {
     const frag = bunnyTemplate.content.cloneNode(true);
     return frag.querySelector("svg");
   }
 
   /**
-   * Sleepy exit: bunny stays a bunny in place.
-   * Eyes close, soft nod, then fade out. Tiny star.
+   * Sleepy exit: stay a bunny, close eyes, drift up slowly, fade, tiny star.
    */
   function dismissBunny(el, options) {
     if (!el || !el.isConnected || el.classList.contains("leaving") || el.classList.contains("sleepy")) {
@@ -49,8 +38,8 @@
     const parent = el.parentElement;
     const left = el.style.left || "50%";
     const top = el.style.top || "50%";
-    const nodMs = prefersReducedMotion() ? 80 : 900;
-    const fadeMs = prefersReducedMotion() ? 250 : 1400;
+    const nodMs = prefersReducedMotion() ? 80 : 700;
+    const driftMs = prefersReducedMotion() ? 350 : 2200;
 
     el.style.filter = "none";
     el.style.background = "transparent";
@@ -81,290 +70,17 @@
         }
         el.remove();
         if (typeof opts.onDone === "function") opts.onDone();
-      }, fadeMs);
+      }, driftMs);
     }, nodMs);
   }
 
-  function formatMmSs(totalSeconds) {
-    const s = Math.max(0, Math.ceil(totalSeconds));
-    const m = Math.floor(s / 60);
-    const r = s % 60;
-    return String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
-  }
-
   // ---------------------------------------------------------------------------
-  // Web Audio: shared context, adult sounds, bedtime brown noise
-  // ---------------------------------------------------------------------------
-
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  let audioCtx = null;
-  let masterGain = null;
-  let bedtimeGain = null;
-  let currentAdultSound = null;
-  const adultVolumes = { brown: 0.35, rain: 0.35, wind: 0.35 };
-  let masterFadeTarget = 1;
-
-  function ensureAudio() {
-    if (!AudioCtx) return null;
-    if (!audioCtx) {
-      audioCtx = new AudioCtx();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = 1;
-      masterGain.connect(audioCtx.destination);
-      bedtimeGain = audioCtx.createGain();
-      bedtimeGain.gain.value = 0;
-      bedtimeGain.connect(audioCtx.destination);
-    }
-    return audioCtx;
-  }
-
-  async function resumeAudio() {
-    const ctx = ensureAudio();
-    if (ctx && ctx.state === "suspended") {
-      try {
-        await ctx.resume();
-      } catch (_) {
-        /* ignore */
-      }
-    }
-    return ctx;
-  }
-
-  /** White noise buffer used as a source for filtered sleep sounds. */
-  function createNoiseBuffer(ctx, seconds) {
-    const length = Math.floor(ctx.sampleRate * seconds);
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-    return buffer;
-  }
-
-  /** Brown noise via integrated white noise (leaky integrator). */
-  function createBrownBuffer(ctx, seconds) {
-    const length = Math.floor(ctx.sampleRate * seconds);
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < length; i++) {
-      const white = Math.random() * 2 - 1;
-      last = (last + 0.02 * white) / 1.02;
-      data[i] = last * 3.5;
-    }
-    return buffer;
-  }
-
-  function stopAdultSound() {
-    if (currentAdultSound) {
-      try {
-        currentAdultSound.nodes.forEach(function (n) {
-          if (n.stop) n.stop();
-          if (n.disconnect) n.disconnect();
-        });
-      } catch (_) {
-        /* ignore */
-      }
-      currentAdultSound = null;
-    }
-  }
-
-  function stopAllSounds() {
-    stopAdultSound();
-    stopBedtimeNoise(true);
-  }
-
-  /**
-   * Start one adult sleep sound. Only one plays at a time.
-   * kind: "brown" | "rain" | "wind"
-   */
-  function playAdultSound(kind) {
-    const ctx = ensureAudio();
-    if (!ctx || !masterGain) return;
-
-    stopAdultSound();
-    stopBedtimeNoise(true);
-
-    const gain = ctx.createGain();
-    const vol = adultVolumes[kind] != null ? adultVolumes[kind] : 0.35;
-    gain.gain.value = vol;
-    gain.connect(masterGain);
-
-    const nodes = [gain];
-    let source;
-
-    if (kind === "brown") {
-      source = ctx.createBufferSource();
-      source.buffer = createBrownBuffer(ctx, 3);
-      source.loop = true;
-      source.connect(gain);
-      source.start();
-      nodes.push(source);
-    } else if (kind === "rain") {
-      source = ctx.createBufferSource();
-      source.buffer = createNoiseBuffer(ctx, 2);
-      source.loop = true;
-      const filter = ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.value = 900;
-      filter.Q.value = 0.6;
-      source.connect(filter);
-      filter.connect(gain);
-      source.start();
-      nodes.push(source, filter);
-    } else if (kind === "wind") {
-      source = ctx.createBufferSource();
-      source.buffer = createNoiseBuffer(ctx, 2);
-      source.loop = true;
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = 400;
-      filter.Q.value = 0.7;
-      const lfo = ctx.createOscillator();
-      lfo.type = "sine";
-      lfo.frequency.value = 0.07;
-      const lfoGain = ctx.createGain();
-      lfoGain.gain.value = 180;
-      lfo.connect(lfoGain);
-      lfoGain.connect(filter.frequency);
-      source.connect(filter);
-      filter.connect(gain);
-      source.start();
-      lfo.start();
-      nodes.push(source, filter, lfo, lfoGain);
-    }
-
-    currentAdultSound = { kind: kind, nodes: nodes, gain: gain };
-  }
-
-  function setAdultVolume(kind, zeroToOne) {
-    adultVolumes[kind] = clamp(zeroToOne, 0, 1);
-    if (currentAdultSound && currentAdultSound.kind === kind && currentAdultSound.gain) {
-      currentAdultSound.gain.gain.setTargetAtTime(
-        adultVolumes[kind],
-        audioCtx.currentTime,
-        0.05
-      );
-    }
-  }
-
-  function setMasterFade(value) {
-    masterFadeTarget = clamp(value, 0, 1);
-    if (masterGain && audioCtx) {
-      masterGain.gain.setTargetAtTime(masterFadeTarget, audioCtx.currentTime, 0.4);
-    }
-  }
-
-  function resetMasterFade() {
-    setMasterFade(1);
-  }
-
-  // Bedtime noise (separate low-capped gain path)
-  let bedtimeNoiseNodes = null;
-  const BEDTIME_VOLUME_CAP = 0.12;
-
-  function startBedtimeNoise(kind) {
-    const ctx = ensureAudio();
-    if (!ctx || !bedtimeGain) return;
-
-    const sound = kind === "rain" || kind === "wind" ? kind : "brown";
-
-    stopAdultSound();
-    stopBedtimeNoise(true);
-
-    const nodes = [];
-    let source = ctx.createBufferSource();
-    source.loop = true;
-
-    if (sound === "brown") {
-      source.buffer = createBrownBuffer(ctx, 3);
-      source.connect(bedtimeGain);
-      nodes.push(source);
-    } else if (sound === "rain") {
-      source.buffer = createNoiseBuffer(ctx, 2);
-      const filter = ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.value = 900;
-      filter.Q.value = 0.6;
-      source.connect(filter);
-      filter.connect(bedtimeGain);
-      nodes.push(source, filter);
-    } else {
-      source.buffer = createNoiseBuffer(ctx, 2);
-      const filter = ctx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = 400;
-      filter.Q.value = 0.7;
-      const lfo = ctx.createOscillator();
-      lfo.type = "sine";
-      lfo.frequency.value = 0.07;
-      const lfoGain = ctx.createGain();
-      lfoGain.gain.value = 180;
-      lfo.connect(lfoGain);
-      lfoGain.connect(filter.frequency);
-      source.connect(filter);
-      filter.connect(bedtimeGain);
-      lfo.start();
-      nodes.push(source, filter, lfo, lfoGain);
-    }
-
-    const now = ctx.currentTime;
-    bedtimeGain.gain.cancelScheduledValues(now);
-    bedtimeGain.gain.setValueAtTime(0, now);
-    bedtimeGain.gain.linearRampToValueAtTime(BEDTIME_VOLUME_CAP, now + 3);
-
-    source.start();
-    bedtimeNoiseNodes = nodes;
-  }
-
-  function fadeBedtimeNoise(seconds) {
-    if (!audioCtx || !bedtimeGain) return;
-    const now = audioCtx.currentTime;
-    const dur = Math.max(0.5, seconds);
-    bedtimeGain.gain.cancelScheduledValues(now);
-    bedtimeGain.gain.setValueAtTime(bedtimeGain.gain.value, now);
-    bedtimeGain.gain.linearRampToValueAtTime(0, now + dur);
-  }
-
-  function stopBedtimeNoise(immediate) {
-    if (!bedtimeGain) return;
-    if (audioCtx) {
-      const now = audioCtx.currentTime;
-      bedtimeGain.gain.cancelScheduledValues(now);
-      if (immediate) {
-        bedtimeGain.gain.setValueAtTime(0, now);
-      } else {
-        bedtimeGain.gain.setValueAtTime(bedtimeGain.gain.value, now);
-        bedtimeGain.gain.linearRampToValueAtTime(0, now + 1.2);
-      }
-    }
-    if (bedtimeNoiseNodes) {
-      const nodes = bedtimeNoiseNodes;
-      bedtimeNoiseNodes = null;
-      window.setTimeout(
-        function () {
-          nodes.forEach(function (n) {
-            try {
-              if (n.stop) n.stop();
-              if (n.disconnect) n.disconnect();
-            } catch (_) {
-              /* ignore */
-            }
-          });
-        },
-        immediate ? 0 : 1300
-      );
-    }
-  }
-
-  // ---------------------------------------------------------------------------
-  // Prefs (localStorage only for bedtime choices + adult timer/sound)
+  // Prefs
   // ---------------------------------------------------------------------------
 
   const STORAGE = {
-    bedtimeMinutes: "fluffy-bedtime-minutes",
-    bedtimeSound: "fluffy-bedtime-sound",
-    timerMinutes: "fluffy-timer-minutes",
+    routineMinutes: "fluffy-routine-minutes",
+    routineSound: "fluffy-routine-sound",
     soundKind: "fluffy-sound-kind",
     soundVolume: "fluffy-sound-volume"
   };
@@ -382,36 +98,318 @@
     try {
       window.localStorage.setItem(key, String(value));
     } catch (_) {
-      /* ignore quota / private mode */
+      /* ignore */
     }
   }
 
   // ---------------------------------------------------------------------------
-  // Bedtime Mode (primary feature)
+  // Web Audio
   // ---------------------------------------------------------------------------
 
-  const BEDTIME_FINAL_MS = 2 * 60 * 1000;
-  const HOLD_EXIT_MS = 2000;
-  const BEDTIME_LENGTHS = [10, 20, 30, 45];
-  const BEDTIME_SOUNDS = ["brown", "rain", "wind"];
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+  let masterGain = null;
+  let routineGain = null;
+  let currentSound = null;
+  const soundVolumes = { brown: 0.35, rain: 0.35, wind: 0.35 };
+  let routineNoiseNodes = null;
+  const ROUTINE_VOLUME_CAP = 0.12;
+  const STANDALONE_VOLUME_CAP = 0.4;
 
-  const BEDTIME_LINES = [
+  function ensureAudio() {
+    if (!AudioCtx) return null;
+    if (!audioCtx) {
+      audioCtx = new AudioCtx();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 1;
+      masterGain.connect(audioCtx.destination);
+      routineGain = audioCtx.createGain();
+      routineGain.gain.value = 0;
+      routineGain.connect(audioCtx.destination);
+    }
+    return audioCtx;
+  }
+
+  async function resumeAudio() {
+    const ctx = ensureAudio();
+    if (ctx && ctx.state === "suspended") {
+      try {
+        await ctx.resume();
+      } catch (_) {
+        /* ignore */
+      }
+    }
+    return ctx;
+  }
+
+  function createNoiseBuffer(ctx, seconds) {
+    const length = Math.floor(ctx.sampleRate * seconds);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < length; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    return buffer;
+  }
+
+  function createBrownBuffer(ctx, seconds) {
+    const length = Math.floor(ctx.sampleRate * seconds);
+    const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < length; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      data[i] = last * 3.5;
+    }
+    return buffer;
+  }
+
+  function stopStandaloneSound() {
+    if (currentSound) {
+      try {
+        currentSound.nodes.forEach(function (n) {
+          if (n.stop) n.stop();
+          if (n.disconnect) n.disconnect();
+        });
+      } catch (_) {
+        /* ignore */
+      }
+      currentSound = null;
+    }
+  }
+
+  function stopRoutineNoise(immediate) {
+    if (!routineGain) return;
+    if (audioCtx) {
+      const now = audioCtx.currentTime;
+      routineGain.gain.cancelScheduledValues(now);
+      if (immediate) {
+        routineGain.gain.setValueAtTime(0, now);
+      } else {
+        routineGain.gain.setValueAtTime(routineGain.gain.value, now);
+        routineGain.gain.linearRampToValueAtTime(0, now + 1.2);
+      }
+    }
+    if (routineNoiseNodes) {
+      const nodes = routineNoiseNodes;
+      routineNoiseNodes = null;
+      window.setTimeout(
+        function () {
+          nodes.forEach(function (n) {
+            try {
+              if (n.stop) n.stop();
+              if (n.disconnect) n.disconnect();
+            } catch (_) {
+              /* ignore */
+            }
+          });
+        },
+        immediate ? 0 : 1300
+      );
+    }
+  }
+
+  function stopAllSounds() {
+    stopStandaloneSound();
+    stopRoutineNoise(true);
+  }
+
+  function buildSoundNodes(ctx, kind, destination) {
+    const nodes = [];
+    const source = ctx.createBufferSource();
+    source.loop = true;
+
+    if (kind === "rain") {
+      source.buffer = createNoiseBuffer(ctx, 2);
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 900;
+      filter.Q.value = 0.6;
+      source.connect(filter);
+      filter.connect(destination);
+      nodes.push(source, filter);
+    } else if (kind === "wind") {
+      source.buffer = createNoiseBuffer(ctx, 2);
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 400;
+      filter.Q.value = 0.7;
+      const lfo = ctx.createOscillator();
+      lfo.type = "sine";
+      lfo.frequency.value = 0.07;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 180;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+      source.connect(filter);
+      filter.connect(destination);
+      lfo.start();
+      nodes.push(source, filter, lfo, lfoGain);
+    } else {
+      source.buffer = createBrownBuffer(ctx, 3);
+      source.connect(destination);
+      nodes.push(source);
+    }
+
+    source.start();
+    return nodes;
+  }
+
+  function cappedStandaloneVolume(zeroToOne) {
+    return clamp(zeroToOne, 0, 1) * STANDALONE_VOLUME_CAP;
+  }
+
+  function playStandaloneSound(kind) {
+    const ctx = ensureAudio();
+    if (!ctx || !masterGain) return;
+    stopStandaloneSound();
+    stopRoutineNoise(true);
+
+    const gain = ctx.createGain();
+    const vol = soundVolumes[kind] != null ? soundVolumes[kind] : 0.35;
+    gain.gain.value = cappedStandaloneVolume(vol);
+    gain.connect(masterGain);
+    const nodes = buildSoundNodes(ctx, kind, gain);
+    nodes.unshift(gain);
+    currentSound = { kind: kind, nodes: nodes, gain: gain };
+  }
+
+  function setStandaloneVolume(kind, zeroToOne) {
+    soundVolumes[kind] = clamp(zeroToOne, 0, 1);
+    if (currentSound && currentSound.kind === kind && currentSound.gain && audioCtx) {
+      currentSound.gain.gain.setTargetAtTime(
+        cappedStandaloneVolume(soundVolumes[kind]),
+        audioCtx.currentTime,
+        0.05
+      );
+    }
+  }
+
+  function startRoutineNoise(kind) {
+    const ctx = ensureAudio();
+    if (!ctx || !routineGain) return;
+    const sound = kind === "rain" || kind === "wind" ? kind : "brown";
+    stopStandaloneSound();
+    stopRoutineNoise(true);
+    routineNoiseNodes = buildSoundNodes(ctx, sound, routineGain);
+    const now = ctx.currentTime;
+    routineGain.gain.cancelScheduledValues(now);
+    routineGain.gain.setValueAtTime(0, now);
+    routineGain.gain.linearRampToValueAtTime(ROUTINE_VOLUME_CAP, now + 3);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Shared breathe (Inhale 4, Hold 2, Exhale 6)
+  // ---------------------------------------------------------------------------
+
+  const BREATH_PHASES = [
+    { name: "Inhale", seconds: 4, className: "phase-inhale" },
+    { name: "Hold", seconds: 2, className: "phase-hold" },
+    { name: "Exhale", seconds: 6, className: "phase-exhale" }
+  ];
+
+  function createBreather(circleEl, phaseEl, countEl, peekEl) {
+    const state = {
+      running: false,
+      phaseIndex: 0,
+      phaseStart: 0,
+      cycles: 0,
+      raf: null,
+      peekTimer: null
+    };
+
+    function setPhaseClass(className) {
+      circleEl.classList.remove("phase-inhale", "phase-hold", "phase-exhale");
+      if (className) circleEl.classList.add(className);
+    }
+
+    function showPeek() {
+      if (!peekEl) return;
+      peekEl.hidden = false;
+      requestAnimationFrame(function () {
+        peekEl.classList.add("show");
+      });
+      if (state.peekTimer) clearTimeout(state.peekTimer);
+      state.peekTimer = window.setTimeout(function () {
+        peekEl.classList.remove("show");
+        window.setTimeout(function () {
+          peekEl.hidden = true;
+        }, 1800);
+      }, 3500);
+    }
+
+    function stop() {
+      state.running = false;
+      if (state.raf) {
+        cancelAnimationFrame(state.raf);
+        state.raf = null;
+      }
+      setPhaseClass("");
+      phaseEl.textContent = "Ready";
+      countEl.textContent = "";
+    }
+
+    function tick() {
+      if (!state.running) return;
+      const phase = BREATH_PHASES[state.phaseIndex];
+      const elapsed = (Date.now() - state.phaseStart) / 1000;
+      const left = Math.ceil(phase.seconds - elapsed);
+      phaseEl.textContent = phase.name;
+      countEl.textContent = left > 0 ? String(left) : "";
+
+      if (elapsed >= phase.seconds) {
+        state.phaseIndex = (state.phaseIndex + 1) % BREATH_PHASES.length;
+        if (state.phaseIndex === 0) {
+          state.cycles += 1;
+          if (peekEl && state.cycles % 3 === 0) showPeek();
+        }
+        const next = BREATH_PHASES[state.phaseIndex];
+        setPhaseClass(next.className);
+        state.phaseStart = Date.now();
+      }
+      state.raf = requestAnimationFrame(tick);
+    }
+
+    function start() {
+      stop();
+      state.running = true;
+      state.phaseIndex = 0;
+      state.phaseStart = Date.now();
+      state.cycles = 0;
+      setPhaseClass(BREATH_PHASES[0].className);
+      tick();
+    }
+
+    return { start: start, stop: stop, isRunning: function () { return state.running; } };
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tonight's Routine
+  // ---------------------------------------------------------------------------
+
+  const BREATHE_PHASE_MS = 3 * 60 * 1000;
+  const FINAL_FADE_MS = 2 * 60 * 1000;
+  const HOLD_EXIT_MS = 2000;
+  const ROUTINE_LENGTHS = [10, 15, 20];
+  const ROUTINE_SOUNDS = ["brown", "rain", "wind"];
+
+  const ROUTINE_LINES = [
     "Don't think about fluffy bunnies.",
     "Don't think about their soft ears.",
     "Don't think about them hopping.",
-    "Think about the quiet night sky.",
     "Don't think about tiny warm paws.",
     "Don't think about a soft burrow.",
-    "Think about a still, quiet room.",
     "Don't think about fluffy tails.",
-    "Think about the dark sky above you.",
     "Don't think about bunnies at all.",
+    "Think about the quiet night sky.",
+    "Think about a still, quiet room.",
+    "Think about the dark sky above you.",
     "Think about soft air and quiet.",
-    "Let the night be boring and kind."
+    "Let the night be kind."
   ];
 
-  // Spawn gap ranges by dim stage (0..5). Last 2 minutes: no new bunnies.
-  const BEDTIME_SPAWN_RANGES = [
+  const ROUTINE_SPAWN_RANGES = [
     [8, 12],
     [12, 16],
     [16, 22],
@@ -419,16 +417,15 @@
     [28, 36],
     [36, 48]
   ];
+  const ROUTINE_VEIL_STEPS = [0, 0.18, 0.32, 0.46, 0.6, 0.72];
 
-  // Veil opacity at each dim stage (plus final black)
-  const BEDTIME_VEIL_STEPS = [0, 0.18, 0.32, 0.46, 0.6, 0.72];
-
-  const bedtime = {
+  const routine = {
     active: false,
     ended: false,
+    phase: "idle",
     startTime: 0,
-    durationMs: 20 * 60 * 1000,
-    minutes: 20,
+    durationMs: 15 * 60 * 1000,
+    minutes: 15,
     sound: "brown",
     stage: 0,
     raf: null,
@@ -441,22 +438,38 @@
     scrollY: 0
   };
 
-  const bedtimeOverlay = document.getElementById("bedtime-overlay");
-  const bedtimeSky = document.getElementById("bedtime-sky");
-  const bedtimeVeil = document.getElementById("bedtime-veil");
-  const bedtimeLine = document.getElementById("bedtime-line");
-  const bedtimeEnd = document.getElementById("bedtime-end");
-  const bedtimeWakeTip = document.getElementById("bedtime-wake-tip");
-  const btnBedtimeStart = document.getElementById("btn-bedtime-start");
-  const btnBedtimeStop = document.getElementById("btn-bedtime-stop");
+  const routineOverlay = document.getElementById("routine-overlay");
+  const routinePhaseBreathe = document.getElementById("routine-phase-breathe");
+  const routinePhaseSky = document.getElementById("routine-phase-sky");
+  const routineSky = document.getElementById("routine-sky");
+  const routineVeil = document.getElementById("routine-veil");
+  const routineLine = document.getElementById("routine-line");
+  const routineEnd = document.getElementById("routine-end");
+  const routineWakeTip = document.getElementById("routine-wake-tip");
+  const btnRoutineStart = document.getElementById("btn-routine-start");
+  const btnRoutineStop = document.getElementById("btn-routine-stop");
 
-  function parseBedtimeMinutes(raw) {
+  const pageBreather = createBreather(
+    document.getElementById("breathe-circle"),
+    document.getElementById("breathe-phase"),
+    document.getElementById("breathe-count"),
+    document.getElementById("breathe-peek")
+  );
+
+  const routineBreather = createBreather(
+    document.getElementById("routine-breathe-circle"),
+    document.getElementById("routine-breathe-phase"),
+    document.getElementById("routine-breathe-count"),
+    null
+  );
+
+  function parseRoutineMinutes(raw) {
     const n = Number(raw);
-    return BEDTIME_LENGTHS.indexOf(n) >= 0 ? n : 20;
+    return ROUTINE_LENGTHS.indexOf(n) >= 0 ? n : 15;
   }
 
-  function parseBedtimeSound(raw) {
-    return BEDTIME_SOUNDS.indexOf(raw) >= 0 ? raw : "brown";
+  function parseRoutineSound(raw) {
+    return ROUTINE_SOUNDS.indexOf(raw) >= 0 ? raw : "brown";
   }
 
   function setSelectedChoice(selector, attr, value) {
@@ -467,320 +480,319 @@
     });
   }
 
-  function loadBedtimePrefs() {
-    bedtime.minutes = parseBedtimeMinutes(readStorage(STORAGE.bedtimeMinutes, "20"));
-    bedtime.sound = parseBedtimeSound(readStorage(STORAGE.bedtimeSound, "brown"));
-    setSelectedChoice("[data-bedtime-minutes]", "data-bedtime-minutes", bedtime.minutes);
-    setSelectedChoice("[data-bedtime-sound]", "data-bedtime-sound", bedtime.sound);
-    btnBedtimeStart.setAttribute(
+  function loadRoutinePrefs() {
+    routine.minutes = parseRoutineMinutes(readStorage(STORAGE.routineMinutes, "15"));
+    routine.sound = parseRoutineSound(readStorage(STORAGE.routineSound, "brown"));
+    setSelectedChoice("[data-routine-minutes]", "data-routine-minutes", routine.minutes);
+    setSelectedChoice("[data-routine-sound]", "data-routine-sound", routine.sound);
+    btnRoutineStart.setAttribute(
       "aria-label",
-      "Start Bedtime Mode for " + bedtime.minutes + " minutes"
+      "Start Tonight's Routine for " + routine.minutes + " minutes"
     );
   }
 
-  function saveBedtimeMinutes(minutes) {
-    bedtime.minutes = parseBedtimeMinutes(minutes);
-    writeStorage(STORAGE.bedtimeMinutes, bedtime.minutes);
-    setSelectedChoice("[data-bedtime-minutes]", "data-bedtime-minutes", bedtime.minutes);
-    btnBedtimeStart.setAttribute(
-      "aria-label",
-      "Start Bedtime Mode for " + bedtime.minutes + " minutes"
-    );
-  }
+  loadRoutinePrefs();
 
-  function saveBedtimeSound(sound) {
-    bedtime.sound = parseBedtimeSound(sound);
-    writeStorage(STORAGE.bedtimeSound, bedtime.sound);
-    setSelectedChoice("[data-bedtime-sound]", "data-bedtime-sound", bedtime.sound);
-  }
-
-  loadBedtimePrefs();
-
-  document.querySelectorAll("[data-bedtime-minutes]").forEach(function (btn) {
+  document.querySelectorAll("[data-routine-minutes]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      saveBedtimeMinutes(btn.getAttribute("data-bedtime-minutes"));
+      routine.minutes = parseRoutineMinutes(btn.getAttribute("data-routine-minutes"));
+      writeStorage(STORAGE.routineMinutes, routine.minutes);
+      setSelectedChoice("[data-routine-minutes]", "data-routine-minutes", routine.minutes);
+      btnRoutineStart.setAttribute(
+        "aria-label",
+        "Start Tonight's Routine for " + routine.minutes + " minutes"
+      );
     });
   });
 
-  document.querySelectorAll("[data-bedtime-sound]").forEach(function (btn) {
+  document.querySelectorAll("[data-routine-sound]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      saveBedtimeSound(btn.getAttribute("data-bedtime-sound"));
+      routine.sound = parseRoutineSound(btn.getAttribute("data-routine-sound"));
+      writeStorage(STORAGE.routineSound, routine.sound);
+      setSelectedChoice("[data-routine-sound]", "data-routine-sound", routine.sound);
     });
   });
 
-  function getBedtimeDurationMs() {
-    return bedtime.durationMs;
-  }
-
-  function getBedtimeActiveMs() {
-    return Math.max(60 * 1000, getBedtimeDurationMs() - BEDTIME_FINAL_MS);
-  }
-
-  function getBedtimeStageMs() {
-    return getBedtimeActiveMs() / BEDTIME_VEIL_STEPS.length;
-  }
-
-  function setBedtimeVeil(opacity) {
-    document.documentElement.style.setProperty("--bedtime-veil", String(opacity));
+  function setRoutineVeil(opacity) {
+    document.documentElement.style.setProperty("--routine-veil", String(opacity));
   }
 
   function hideWakeTip() {
-    if (bedtime.tipTimer) {
-      clearTimeout(bedtime.tipTimer);
-      bedtime.tipTimer = null;
+    if (routine.tipTimer) {
+      clearTimeout(routine.tipTimer);
+      routine.tipTimer = null;
     }
-    if (!bedtimeWakeTip) return;
-    bedtimeWakeTip.classList.remove("show");
-    bedtimeWakeTip.hidden = true;
+    if (!routineWakeTip) return;
+    routineWakeTip.classList.remove("show");
+    routineWakeTip.hidden = true;
   }
 
   function showWakeTipOnce() {
-    if (!bedtimeWakeTip || bedtime.wakeTipShown) return;
-    bedtime.wakeTipShown = true;
-    bedtimeWakeTip.hidden = false;
-    void bedtimeWakeTip.offsetWidth;
-    bedtimeWakeTip.classList.add("show");
-    bedtime.tipTimer = window.setTimeout(function () {
-      bedtimeWakeTip.classList.remove("show");
-      bedtime.tipTimer = window.setTimeout(function () {
-        bedtimeWakeTip.hidden = true;
-        bedtime.tipTimer = null;
+    if (!routineWakeTip || routine.wakeTipShown) return;
+    routine.wakeTipShown = true;
+    routineWakeTip.hidden = false;
+    void routineWakeTip.offsetWidth;
+    routineWakeTip.classList.add("show");
+    routine.tipTimer = window.setTimeout(function () {
+      routineWakeTip.classList.remove("show");
+      routine.tipTimer = window.setTimeout(function () {
+        routineWakeTip.hidden = true;
+        routine.tipTimer = null;
       }, 2600);
     }, 7000);
   }
 
   async function requestWakeLock() {
-    if (!("wakeLock" in navigator) || !navigator.wakeLock) {
-      return false;
-    }
+    if (!("wakeLock" in navigator) || !navigator.wakeLock) return false;
     try {
-      bedtime.wakeLock = await navigator.wakeLock.request("screen");
-      bedtime.wakeLock.addEventListener("release", function () {
-        bedtime.wakeLock = null;
+      routine.wakeLock = await navigator.wakeLock.request("screen");
+      routine.wakeLock.addEventListener("release", function () {
+        routine.wakeLock = null;
       });
       return true;
     } catch (_) {
-      bedtime.wakeLock = null;
+      routine.wakeLock = null;
       return false;
     }
   }
 
   async function releaseWakeLock() {
-    if (bedtime.wakeLock) {
+    if (routine.wakeLock) {
       try {
-        await bedtime.wakeLock.release();
+        await routine.wakeLock.release();
       } catch (_) {
         /* ignore */
       }
-      bedtime.wakeLock = null;
+      routine.wakeLock = null;
     }
   }
 
-  function clearBedtimeTimers() {
-    if (bedtime.raf) {
-      cancelAnimationFrame(bedtime.raf);
-      bedtime.raf = null;
+  function clearRoutineTimers() {
+    if (routine.raf) {
+      cancelAnimationFrame(routine.raf);
+      routine.raf = null;
     }
-    if (bedtime.lineTimer) {
-      clearTimeout(bedtime.lineTimer);
-      bedtime.lineTimer = null;
+    if (routine.lineTimer) {
+      clearTimeout(routine.lineTimer);
+      routine.lineTimer = null;
     }
-    if (bedtime.spawnTimer) {
-      clearTimeout(bedtime.spawnTimer);
-      bedtime.spawnTimer = null;
+    if (routine.spawnTimer) {
+      clearTimeout(routine.spawnTimer);
+      routine.spawnTimer = null;
     }
   }
 
-  function clearBedtimeBunnies() {
-    bedtimeSky.querySelectorAll(".bedtime-bunny").forEach(function (el) {
+  function clearRoutineBunnies() {
+    routineSky.querySelectorAll(".routine-bunny").forEach(function (el) {
+      el.remove();
+    });
+    routineOverlay.querySelectorAll(".routine-bunny").forEach(function (el) {
       el.remove();
     });
   }
 
-  function spawnBedtimeBunny(tiny) {
-    if (!bedtime.active || bedtime.ended) return;
+  function getActiveSkyMs() {
+    return Math.max(60 * 1000, routine.durationMs - BREATHE_PHASE_MS - FINAL_FADE_MS);
+  }
 
+  function getSkyStageMs() {
+    return Math.max(1000, getActiveSkyMs() / ROUTINE_VEIL_STEPS.length);
+  }
+
+  function spawnRoutineBunny(tiny) {
+    if (!routine.active || routine.ended) return;
+    if (!tiny && routine.phase !== "sky") return;
+    const host = tiny ? routineOverlay : routineSky;
+    if (!host) return;
     const el = document.createElement("div");
-    el.className = "bedtime-bunny" + (tiny ? " tiny-tap" : "");
+    el.className = "routine-bunny" + (tiny ? " tiny-tap" : "");
     el.appendChild(makeBunnySvg());
     el.style.left = rand(12, 88) + "%";
     el.style.top = rand(18, 78) + "%";
-    bedtimeSky.appendChild(el);
-
+    el.style.zIndex = tiny ? "9" : "";
+    host.appendChild(el);
     requestAnimationFrame(function () {
       el.classList.add("visible");
     });
-
-    const linger = prefersReducedMotion() ? 1200 : rand(2800, 4500);
+    const linger = prefersReducedMotion() ? 1200 : (tiny ? 900 : rand(2800, 4500));
     window.setTimeout(function () {
       dismissBunny(el);
     }, linger);
   }
 
-  function scheduleNextBedtimeBunny() {
-    if (!bedtime.active || bedtime.ended) return;
-    const elapsed = Date.now() - bedtime.startTime;
-    if (elapsed >= getBedtimeActiveMs()) {
-      return;
-    }
-    const stage = clamp(Math.floor(elapsed / getBedtimeStageMs()), 0, 5);
-    const range = BEDTIME_SPAWN_RANGES[stage];
+  function scheduleNextRoutineBunny() {
+    if (!routine.active || routine.ended || routine.phase !== "sky") return;
+    const skyElapsed = Date.now() - routine.startTime - BREATHE_PHASE_MS;
+    if (skyElapsed >= getActiveSkyMs()) return;
+    const stage = clamp(Math.floor(skyElapsed / getSkyStageMs()), 0, 5);
+    const range = ROUTINE_SPAWN_RANGES[stage];
     const delay = rand(range[0], range[1]) * 1000;
-    bedtime.spawnTimer = window.setTimeout(function () {
-      spawnBedtimeBunny(false);
-      scheduleNextBedtimeBunny();
+    routine.spawnTimer = window.setTimeout(function () {
+      spawnRoutineBunny(false);
+      scheduleNextRoutineBunny();
     }, delay);
   }
 
-  function showNextBedtimeLine() {
-    if (!bedtime.active || bedtime.ended) return;
-    const elapsed = Date.now() - bedtime.startTime;
-    // Stop lines before the final black screen window
-    if (elapsed >= getBedtimeActiveMs()) {
-      bedtimeLine.classList.remove("visible");
-      bedtimeLine.textContent = "";
+  function showNextRoutineLine() {
+    if (!routine.active || routine.ended || routine.phase !== "sky") return;
+    const skyElapsed = Date.now() - routine.startTime - BREATHE_PHASE_MS;
+    if (skyElapsed >= getActiveSkyMs()) {
+      routineLine.classList.remove("visible");
+      routineLine.textContent = "";
       return;
     }
-
-    const text = BEDTIME_LINES[bedtime.lineIndex % BEDTIME_LINES.length];
-    bedtime.lineIndex += 1;
-    bedtimeLine.textContent = text;
-    bedtimeLine.classList.add("visible");
-
-    // Slow pacing: long readable hold, then a quiet pause before the next line
+    const text = ROUTINE_LINES[routine.lineIndex % ROUTINE_LINES.length];
+    routine.lineIndex += 1;
+    routineLine.textContent = text;
+    routineLine.classList.add("visible");
     const hold = prefersReducedMotion() ? 5000 : 14000;
     const gap = prefersReducedMotion() ? 1200 : 4500;
-
-    bedtime.lineTimer = window.setTimeout(function () {
-      bedtimeLine.classList.remove("visible");
-      bedtime.lineTimer = window.setTimeout(showNextBedtimeLine, gap);
+    routine.lineTimer = window.setTimeout(function () {
+      routineLine.classList.remove("visible");
+      routine.lineTimer = window.setTimeout(showNextRoutineLine, gap);
     }, hold);
   }
 
-  function applyBedtimeStage(stage) {
-    bedtime.stage = stage;
-    setBedtimeVeil(BEDTIME_VEIL_STEPS[stage] || 0);
+  function enterSkyPhase() {
+    routine.phase = "sky";
+    routineBreather.stop();
+    routinePhaseBreathe.hidden = true;
+    routinePhaseSky.hidden = false;
+    setRoutineVeil(0);
+    routine.stage = 0;
+    showNextRoutineLine();
+    scheduleNextRoutineBunny();
   }
 
-  function tickBedtime() {
-    if (!bedtime.active) return;
-
-    const elapsed = Date.now() - bedtime.startTime;
-    const remaining = getBedtimeDurationMs() - elapsed;
+  function tickRoutine() {
+    if (!routine.active) return;
+    const elapsed = Date.now() - routine.startTime;
+    const remaining = routine.durationMs - elapsed;
 
     if (remaining <= 0) {
-      finishBedtime();
+      finishRoutine();
       return;
     }
 
-    // Dim steps scale across the active length (everything before the last 2 minutes)
-    if (remaining > BEDTIME_FINAL_MS) {
-      const stage = clamp(Math.floor(elapsed / getBedtimeStageMs()), 0, 5);
-      if (stage !== bedtime.stage) {
-        applyBedtimeStage(stage);
+    if (routine.phase === "breathe" && elapsed >= BREATHE_PHASE_MS) {
+      enterSkyPhase();
+    }
+
+    if (routine.phase === "sky") {
+      const skyElapsed = elapsed - BREATHE_PHASE_MS;
+      if (remaining > FINAL_FADE_MS) {
+        const stage = clamp(Math.floor(skyElapsed / getSkyStageMs()), 0, 5);
+        if (stage !== routine.stage) {
+          routine.stage = stage;
+          setRoutineVeil(ROUTINE_VEIL_STEPS[stage] || 0);
+        }
+      }
+
+      if (remaining <= FINAL_FADE_MS) {
+        const t = 1 - remaining / FINAL_FADE_MS;
+        setRoutineVeil(clamp(0.72 + t * 0.28, 0.72, 1));
+        if (audioCtx && routineGain) {
+          const target = ROUTINE_VOLUME_CAP * (1 - t);
+          routineGain.gain.setTargetAtTime(Math.max(0, target), audioCtx.currentTime, 0.5);
+        }
+        routineLine.classList.remove("visible");
       }
     }
 
-    // Last 2 minutes: fade sound and veil to black
-    if (remaining <= BEDTIME_FINAL_MS) {
-      const t = 1 - remaining / BEDTIME_FINAL_MS;
-      const veil = clamp(0.72 + t * 0.28, 0.72, 1);
-      setBedtimeVeil(veil);
-      if (audioCtx && bedtimeGain) {
-        const target = BEDTIME_VOLUME_CAP * (1 - t);
-        bedtimeGain.gain.setTargetAtTime(Math.max(0, target), audioCtx.currentTime, 0.5);
-      }
-      bedtimeLine.classList.remove("visible");
-    }
-
-    bedtime.raf = requestAnimationFrame(tickBedtime);
+    routine.raf = requestAnimationFrame(tickRoutine);
   }
 
-  async function finishBedtime() {
-    clearBedtimeTimers();
+  async function finishRoutine() {
+    clearRoutineTimers();
     hideWakeTip();
-    bedtime.ended = true;
-    bedtime.active = true;
-    setBedtimeVeil(1);
-    stopBedtimeNoise(false);
+    routineBreather.stop();
+    routine.ended = true;
+    routine.active = true;
+    routine.phase = "end";
+    routinePhaseBreathe.hidden = true;
+    routinePhaseSky.hidden = false;
+    setRoutineVeil(1);
+    stopRoutineNoise(false);
     await releaseWakeLock();
-    bedtimeLine.classList.remove("visible");
-    bedtimeLine.textContent = "";
-    clearBedtimeBunnies();
-    bedtimeEnd.hidden = false;
-    resetHoldUi(btnBedtimeStop);
-    resetHoldUi(bedtimeEnd);
+    routineLine.classList.remove("visible");
+    routineLine.textContent = "";
+    clearRoutineBunnies();
+    routineEnd.hidden = false;
+    resetHoldUi(btnRoutineStop);
+    resetHoldUi(routineEnd);
   }
 
-  async function startBedtimeMode() {
-    if (bedtime.active) return;
+  async function startRoutine() {
+    if (routine.active) return;
 
-    // Keep adult timer running underneath, but only play the chosen quiet bedtime sound.
-    stopAdultSound();
-    resetMasterFade();
+    pageBreather.stop();
+    stopAllSounds();
 
-    bedtime.active = true;
-    bedtime.ended = false;
-    bedtime.minutes = parseBedtimeMinutes(bedtime.minutes);
-    bedtime.sound = parseBedtimeSound(bedtime.sound);
-    bedtime.durationMs = bedtime.minutes * 60 * 1000;
-    bedtime.startTime = Date.now();
-    bedtime.stage = 0;
-    bedtime.lineIndex = 0;
-    bedtime.scrollY = window.scrollY || 0;
-    bedtime.wakeTipShown = false;
+    routine.active = true;
+    routine.ended = false;
+    routine.minutes = parseRoutineMinutes(routine.minutes);
+    routine.sound = parseRoutineSound(routine.sound);
+    routine.durationMs = routine.minutes * 60 * 1000;
+    routine.startTime = Date.now();
+    routine.phase = "breathe";
+    routine.stage = 0;
+    routine.lineIndex = 0;
+    routine.scrollY = window.scrollY || 0;
+    routine.wakeTipShown = false;
 
-    setBedtimeVeil(0);
-    bedtimeEnd.hidden = true;
+    setRoutineVeil(0);
+    routineEnd.hidden = true;
     hideWakeTip();
-    bedtimeLine.textContent = "";
-    bedtimeLine.classList.remove("visible");
-    clearBedtimeBunnies();
-    resetHoldUi(btnBedtimeStop);
-    resetHoldUi(bedtimeEnd);
+    routineLine.textContent = "";
+    routineLine.classList.remove("visible");
+    clearRoutineBunnies();
+    resetHoldUi(btnRoutineStop);
+    resetHoldUi(routineEnd);
 
-    document.body.classList.add("bedtime-active");
-    bedtimeOverlay.hidden = false;
-    // Force reflow so the fade-in transition runs
-    void bedtimeOverlay.offsetWidth;
-    bedtimeOverlay.classList.add("show");
-    // Focus the overlay itself, not Stop, so a stray key does not exit
-    bedtimeOverlay.focus({ preventScroll: true });
+    document.body.classList.add("routine-active");
+    routineOverlay.hidden = false;
+    void routineOverlay.offsetWidth;
+    routineOverlay.classList.add("show");
+    routineOverlay.focus({ preventScroll: true });
+
+    routinePhaseSky.hidden = true;
+    routinePhaseBreathe.hidden = false;
 
     await resumeAudio();
-    startBedtimeNoise(bedtime.sound);
+    startRoutineNoise(routine.sound);
     const locked = await requestWakeLock();
-    if (!locked) {
-      showWakeTipOnce();
-    }
+    if (!locked) showWakeTipOnce();
 
-    showNextBedtimeLine();
-    scheduleNextBedtimeBunny();
-    bedtime.raf = requestAnimationFrame(tickBedtime);
+    routineBreather.start();
+    routine.raf = requestAnimationFrame(tickRoutine);
   }
 
-  async function stopBedtimeMode() {
-    if (!bedtime.active && bedtimeOverlay.hidden) return;
+  async function stopRoutine() {
+    if (!routine.active && routineOverlay.hidden) return;
 
-    clearBedtimeTimers();
+    clearRoutineTimers();
     hideWakeTip();
-    bedtime.active = false;
-    bedtime.ended = false;
+    routineBreather.stop();
+    routine.active = false;
+    routine.ended = false;
+    routine.phase = "idle";
 
-    stopBedtimeNoise(false);
+    stopRoutineNoise(false);
     await releaseWakeLock();
-    resetHoldUi(btnBedtimeStop);
-    resetHoldUi(bedtimeEnd);
+    resetHoldUi(btnRoutineStop);
+    resetHoldUi(routineEnd);
 
-    bedtimeOverlay.classList.remove("show");
+    routineOverlay.classList.remove("show");
     window.setTimeout(function () {
-      bedtimeOverlay.hidden = true;
-      bedtimeEnd.hidden = true;
-      bedtimeLine.textContent = "";
-      clearBedtimeBunnies();
-      setBedtimeVeil(0);
-      document.body.classList.remove("bedtime-active");
-      window.scrollTo(0, bedtime.scrollY || 0);
+      routineOverlay.hidden = true;
+      routinePhaseBreathe.hidden = true;
+      routinePhaseSky.hidden = true;
+      routineEnd.hidden = true;
+      routineLine.textContent = "";
+      clearRoutineBunnies();
+      setRoutineVeil(0);
+      document.body.classList.remove("routine-active");
+      window.scrollTo(0, routine.scrollY || 0);
     }, prefersReducedMotion() ? 50 : 900);
   }
 
@@ -814,9 +826,7 @@
       startAt = 0;
       completed = false;
       resetHoldUi(el);
-      if (wasHolding && spawnOnCancel && opts.onShortPress) {
-        opts.onShortPress();
-      }
+      if (wasHolding && spawnOnCancel && opts.onShortPress) opts.onShortPress();
     }
 
     function tickHold() {
@@ -826,16 +836,15 @@
       if (progress >= 1) {
         completed = true;
         clearHold(false);
-        stopBedtimeMode();
+        stopRoutine();
         return;
       }
       raf = requestAnimationFrame(tickHold);
     }
 
     el.addEventListener("pointerdown", function (e) {
-      if (!bedtime.active) return;
-      if (opts.requireEnded && !bedtime.ended) return;
-      if (opts.blockWhenEnded && bedtime.ended) return;
+      if (!routine.active) return;
+      if (opts.requireEnded && !routine.ended) return;
       if (e.button != null && e.button !== 0) return;
       e.preventDefault();
       e.stopPropagation();
@@ -872,166 +881,44 @@
     });
   }
 
-  btnBedtimeStart.addEventListener("click", function () {
-    startBedtimeMode();
+  btnRoutineStart.addEventListener("click", function () {
+    startRoutine();
   });
 
-  // Parent-proof: hold 2 seconds to exit. Short press on Stop only spawns a bunny.
-  bindHoldToExit(btnBedtimeStop, {
-    blockWhenEnded: false,
+  bindHoldToExit(btnRoutineStop, {
     onShortPress: function () {
-      if (bedtime.active && !bedtime.ended) spawnBedtimeBunny(true);
+      if (routine.active && !routine.ended) {
+        spawnRoutineBunny(true);
+      }
     }
   });
 
-  // Final Goodnight screen also needs a 2 second hold to return home.
-  bindHoldToExit(bedtimeEnd, {
-    requireEnded: true
-  });
+  bindHoldToExit(routineEnd, { requireEnded: true });
 
-  // Child tap: tiny bunny only. Never exit the mode.
-  bedtimeSky.addEventListener("pointerdown", function (e) {
-    if (e.target.closest("#btn-bedtime-stop") || e.target.closest("#bedtime-end")) return;
-    if (!bedtime.active || bedtime.ended) return;
+  function handleRoutineTap(e) {
+    if (e.target.closest("#btn-routine-stop") || e.target.closest("#routine-end")) return;
+    if (!routine.active || routine.ended) return;
     e.preventDefault();
-    spawnBedtimeBunny(true);
-  });
+    spawnRoutineBunny(true);
+  }
 
-  // Re-request wake lock when the page becomes visible again during Bedtime Mode
+  routineOverlay.addEventListener("pointerdown", handleRoutineTap);
+
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible" && bedtime.active && !bedtime.ended) {
+    if (document.visibilityState === "visible" && routine.active && !routine.ended) {
       requestWakeLock();
     }
   });
 
   // ---------------------------------------------------------------------------
-  // Wind-Down Timer (adult)
+  // Page Breathe
   // ---------------------------------------------------------------------------
 
-  const timerDisplay = document.getElementById("timer-display");
-  const goodnightOverlay = document.getElementById("goodnight-overlay");
-  const btnGoodnightDismiss = document.getElementById("btn-goodnight-dismiss");
-
-  const windTimer = {
-    endTime: 0,
-    totalMs: 0,
-    raf: null,
-    running: false
-  };
-
-  function setPageBrightness(value) {
-    pageEl.style.setProperty("--brightness", String(clamp(value, 0.35, 1)));
-  }
-
-  function stopWindTimer(restore) {
-    windTimer.running = false;
-    windTimer.endTime = 0;
-    if (windTimer.raf) {
-      cancelAnimationFrame(windTimer.raf);
-      windTimer.raf = null;
-    }
-    timerDisplay.textContent = "--:--";
-    if (restore) {
-      setPageBrightness(1);
-      resetMasterFade();
-    }
-  }
-
-  function showAdultGoodnight() {
-    stopAllSounds();
-    setPageBrightness(0.4);
-    goodnightOverlay.hidden = false;
-    void goodnightOverlay.offsetWidth;
-    goodnightOverlay.classList.add("show");
-    btnGoodnightDismiss.focus();
-  }
-
-  function hideAdultGoodnight() {
-    goodnightOverlay.classList.remove("show");
-    window.setTimeout(function () {
-      goodnightOverlay.hidden = true;
-      setPageBrightness(1);
-      resetMasterFade();
-    }, 800);
-  }
-
-  function tickWindTimer() {
-    if (!windTimer.running) return;
-    const remaining = windTimer.endTime - Date.now();
-    if (remaining <= 0) {
-      timerDisplay.textContent = "00:00";
-      windTimer.running = false;
-      showAdultGoodnight();
-      return;
-    }
-
-    timerDisplay.textContent = formatMmSs(remaining / 1000);
-
-    const progress = 1 - remaining / windTimer.totalMs;
-    const brightness = 1 - progress * 0.55;
-    setPageBrightness(brightness);
-
-    if (remaining <= 60000) {
-      setMasterFade(remaining / 60000);
-    }
-
-    windTimer.raf = requestAnimationFrame(tickWindTimer);
-  }
-
-  function startWindTimer(minutes) {
-    const mins = Number(minutes);
-    if (!(mins > 0)) return;
-    stopWindTimer(true);
-    hideAdultGoodnightQuick();
-    writeStorage(STORAGE.timerMinutes, mins);
-    markTimerLengthSelected(mins);
-    windTimer.totalMs = mins * 60 * 1000;
-    windTimer.endTime = Date.now() + windTimer.totalMs;
-    windTimer.running = true;
-    resetMasterFade();
-    setPageBrightness(1);
-    tickWindTimer();
-  }
-
-  function hideAdultGoodnightQuick() {
-    goodnightOverlay.classList.remove("show");
-    goodnightOverlay.hidden = true;
-  }
-
-  function markTimerLengthSelected(minutes) {
-    document.querySelectorAll("[data-timer-minutes]").forEach(function (btn) {
-      const match = Number(btn.getAttribute("data-timer-minutes")) === Number(minutes);
-      btn.classList.toggle("is-selected", match);
-      btn.setAttribute("aria-pressed", match ? "true" : "false");
-    });
-  }
-
-  const savedTimerMinutes = Number(readStorage(STORAGE.timerMinutes, "20"));
-  markTimerLengthSelected(
-    [5, 10, 20, 30].indexOf(savedTimerMinutes) >= 0 ? savedTimerMinutes : 20
-  );
-
-  document.querySelectorAll("[data-timer-minutes]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      const mins = Number(btn.getAttribute("data-timer-minutes"));
-      if (mins > 0) startWindTimer(mins);
-    });
+  document.getElementById("btn-breathe-start").addEventListener("click", function () {
+    pageBreather.start();
   });
-
-  document.getElementById("btn-timer-stop").addEventListener("click", function () {
-    stopWindTimer(true);
-    hideAdultGoodnightQuick();
-  });
-
-  btnGoodnightDismiss.addEventListener("click", hideAdultGoodnight);
-
-  // Hero: Start Winding Down -> remembered (or 20 min) timer + scroll to patrol
-  document.getElementById("btn-start-wind-down").addEventListener("click", function () {
-    const remembered = Number(readStorage(STORAGE.timerMinutes, "20"));
-    const mins = [5, 10, 20, 30].indexOf(remembered) >= 0 ? remembered : 20;
-    startWindTimer(mins);
-    const patrol = document.getElementById("patrol");
-    if (patrol) patrol.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth" });
+  document.getElementById("btn-breathe-stop").addEventListener("click", function () {
+    pageBreather.stop();
   });
 
   // ---------------------------------------------------------------------------
@@ -1040,7 +927,6 @@
 
   const patrolSky = document.getElementById("patrol-sky");
   const patrolCounter = document.getElementById("patrol-counter");
-
   const patrol = {
     shooed: 0,
     openMs: 0,
@@ -1050,7 +936,6 @@
   };
 
   function patrolElapsedFactor() {
-    // After ~8 minutes open, spawn is slowest and opacity lowest
     return clamp(patrol.openMs / (8 * 60 * 1000), 0, 1);
   }
 
@@ -1060,24 +945,19 @@
       patrol.spawnTimer = null;
     }
     if (!patrol.visible) return;
-
     const f = patrolElapsedFactor();
-    const minGap = 3000 + f * 5000;
-    const maxGap = 5000 + f * 9000;
-    const delay = rand(minGap, maxGap);
-
+    const minGap = 3000 + f * 2000;
+    const maxGap = 5000 + f * 4000;
     patrol.spawnTimer = window.setTimeout(function () {
       spawnPatrolBunny();
       schedulePatrolSpawn();
-    }, delay);
+    }, rand(minGap, maxGap));
   }
 
   function spawnPatrolBunny() {
     if (!patrol.visible) return;
-
     const f = patrolElapsedFactor();
     const opacity = 0.9 - f * 0.45;
-
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "patrol-bunny";
@@ -1087,7 +967,6 @@
     btn.style.top = rand(12, 88) + "%";
     btn.appendChild(makeBunnySvg());
     patrolSky.appendChild(btn);
-
     requestAnimationFrame(function () {
       btn.classList.add("visible");
     });
@@ -1100,8 +979,6 @@
     }
 
     btn.addEventListener("click", shoo);
-
-    // Auto-remove if ignored for a long time so the sky does not fill up
     window.setTimeout(function () {
       if (!btn.isConnected || btn.classList.contains("leaving") || btn.classList.contains("sleepy")) return;
       dismissBunny(btn);
@@ -1110,9 +987,7 @@
 
   function patrolVisibilityTick(now) {
     if (patrol.visible) {
-      if (patrol.lastTick) {
-        patrol.openMs += now - patrol.lastTick;
-      }
+      if (patrol.lastTick) patrol.openMs += now - patrol.lastTick;
       patrol.lastTick = now;
     } else {
       patrol.lastTick = 0;
@@ -1127,9 +1002,7 @@
         entries.forEach(function (entry) {
           const was = patrol.visible;
           patrol.visible = entry.isIntersecting && entry.intersectionRatio > 0.15;
-          if (patrol.visible && !was) {
-            schedulePatrolSpawn();
-          }
+          if (patrol.visible && !was) schedulePatrolSpawn();
           if (!patrol.visible && was && patrol.spawnTimer) {
             clearTimeout(patrol.spawnTimer);
             patrol.spawnTimer = null;
@@ -1145,173 +1018,23 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Breathe, No Bunnies (4-7-8)
+  // Sounds
   // ---------------------------------------------------------------------------
 
-  const breatheCircle = document.getElementById("breathe-circle");
-  const breathePhase = document.getElementById("breathe-phase");
-  const breatheCount = document.getElementById("breathe-count");
-  const breathePeek = document.getElementById("breathe-peek");
-
-  const breath = {
-    running: false,
-    phaseIndex: 0,
-    phaseStart: 0,
-    cycles: 0,
-    raf: null,
-    peekTimer: null
-  };
-
-  const PHASES = [
-    { name: "Inhale", seconds: 4, className: "phase-inhale" },
-    { name: "Hold", seconds: 7, className: "phase-hold" },
-    { name: "Exhale", seconds: 8, className: "phase-exhale" }
-  ];
-
-  function setBreathPhaseClass(className) {
-    breatheCircle.classList.remove("phase-inhale", "phase-hold", "phase-exhale");
-    if (className) breatheCircle.classList.add(className);
-  }
-
-  function showBreathPeek() {
-    breathePeek.hidden = false;
-    requestAnimationFrame(function () {
-      breathePeek.classList.add("show");
-    });
-    if (breath.peekTimer) clearTimeout(breath.peekTimer);
-    breath.peekTimer = window.setTimeout(function () {
-      breathePeek.classList.remove("show");
-      window.setTimeout(function () {
-        breathePeek.hidden = true;
-      }, 1800);
-    }, 3500);
-  }
-
-  function stopBreathing() {
-    breath.running = false;
-    if (breath.raf) {
-      cancelAnimationFrame(breath.raf);
-      breath.raf = null;
-    }
-    setBreathPhaseClass("");
-    breathePhase.textContent = "Ready";
-    breatheCount.textContent = "";
-  }
-
-  function tickBreath() {
-    if (!breath.running) return;
-
-    const phase = PHASES[breath.phaseIndex];
-    const elapsed = (Date.now() - breath.phaseStart) / 1000;
-    const left = Math.ceil(phase.seconds - elapsed);
-
-    breathePhase.textContent = phase.name;
-    breatheCount.textContent = left > 0 ? String(left) : "";
-
-    if (elapsed >= phase.seconds) {
-      breath.phaseIndex = (breath.phaseIndex + 1) % PHASES.length;
-      if (breath.phaseIndex === 0) {
-        breath.cycles += 1;
-        if (breath.cycles % 3 === 0) showBreathPeek();
-      }
-      const next = PHASES[breath.phaseIndex];
-      setBreathPhaseClass(next.className);
-      breath.phaseStart = Date.now();
-    }
-
-    breath.raf = requestAnimationFrame(tickBreath);
-  }
-
-  function startBreathing() {
-    stopBreathing();
-    breath.running = true;
-    breath.phaseIndex = 0;
-    breath.phaseStart = Date.now();
-    breath.cycles = 0;
-    setBreathPhaseClass(PHASES[0].className);
-    tickBreath();
-  }
-
-  document.getElementById("btn-breathe-start").addEventListener("click", startBreathing);
-  document.getElementById("btn-breathe-stop").addEventListener("click", stopBreathing);
-
-  // ---------------------------------------------------------------------------
-  // Bore Me stories
-  // ---------------------------------------------------------------------------
-
-  const STORIES = [
-    {
-      title: "A Short History of Fences",
-      body:
-        "Early fences were piles of stones cleared from fields. Later, people used wooden rails stacked in zigzags so they needed fewer posts.\n\nBarbed wire spread across open land in the late 1800s. Most fence talk is about posts, tension, and how often you walk the line to fix a sag. Then you walk it again."
-    },
-    {
-      title: "How Hay Is Baled",
-      body:
-        "Grass is cut and left to dry. It is raked into windrows. A baler gathers the dry hay and packs it into rectangles or rounds.\n\nTwine or net wrap holds the bale together. The bales are stacked in a barn or under a cover. Checking moisture takes patience. Waiting for the right day takes more."
-    },
-    {
-      title: "Watching Paint Dry",
-      body:
-        "Paint forms a film as solvents leave the surface. Thin coats dry faster than thick ones. Airflow and temperature change the pace.\n\nA second coat often waits until the first feels dry to the touch. Then you wait a little longer anyway. The wall does not hurry."
-    },
-    {
-      title: "Quiet Types of Rocks",
-      body:
-        "Igneous rocks cool from molten material. Sedimentary rocks form from layers of bits pressed together. Metamorphic rocks change under heat and pressure.\n\nGranite is speckled. Sandstone feels grainy. Slate splits into sheets. Holding one rock and looking at it for a while is a complete activity."
-    },
-    {
-      title: "The Slow Business of Sorting Socks",
-      body:
-        "One sock is turned right-side out. Another is checked for holes. Pairs are matched by color and cuff height.\n\nA leftover sock waits in a drawer for a week. Then another week. This is normal. Nothing urgent happens in the sock drawer."
-    }
-  ];
-
-  let storyIndex = 0;
-  const storyPanel = document.getElementById("story-panel");
-  const storyTitle = document.getElementById("story-title");
-  const storyBody = document.getElementById("story-body");
-
-  function renderStory(index, animate) {
-    const story = STORIES[index % STORIES.length];
-    function apply() {
-      storyTitle.textContent = story.title;
-      storyBody.textContent = story.body;
-      storyPanel.classList.remove("fading");
-    }
-    if (animate) {
-      storyPanel.classList.add("fading");
-      window.setTimeout(apply, prefersReducedMotion() ? 200 : 900);
-    } else {
-      apply();
-    }
-  }
-
-  renderStory(0, false);
-
-  document.getElementById("btn-next-story").addEventListener("click", function () {
-    storyIndex = (storyIndex + 1) % STORIES.length;
-    renderStory(storyIndex, true);
-  });
-
-  // ---------------------------------------------------------------------------
-  // Sleep sound controls (remember last sound + volume)
-  // ---------------------------------------------------------------------------
-
-  const savedSoundKind = parseBedtimeSound(readStorage(STORAGE.soundKind, "brown"));
+  const savedSoundKind = parseRoutineSound(readStorage(STORAGE.soundKind, "brown"));
   const savedSoundVolume = clamp(Number(readStorage(STORAGE.soundVolume, "35")) / 100, 0, 1);
-  adultVolumes[savedSoundKind] = savedSoundVolume;
+  soundVolumes[savedSoundKind] = savedSoundVolume;
 
   document.querySelectorAll("[data-sound-volume]").forEach(function (input) {
     const kind = input.getAttribute("data-sound-volume");
     if (kind === savedSoundKind) {
       input.value = String(Math.round(savedSoundVolume * 100));
     }
-    adultVolumes[kind] = Number(input.value) / 100;
+    soundVolumes[kind] = Number(input.value) / 100;
     input.addEventListener("input", function () {
       const vol = Number(input.value) / 100;
-      setAdultVolume(kind, vol);
-      if (currentAdultSound && currentAdultSound.kind === kind) {
+      setStandaloneVolume(kind, vol);
+      if (currentSound && currentSound.kind === kind) {
         writeStorage(STORAGE.soundKind, kind);
         writeStorage(STORAGE.soundVolume, Math.round(vol * 100));
       }
@@ -1322,11 +1045,11 @@
     btn.addEventListener("click", async function () {
       const kind = btn.getAttribute("data-sound-play");
       await resumeAudio();
-      playAdultSound(kind);
+      playStandaloneSound(kind);
       writeStorage(STORAGE.soundKind, kind);
       writeStorage(
         STORAGE.soundVolume,
-        Math.round((adultVolumes[kind] != null ? adultVolumes[kind] : 0.35) * 100)
+        Math.round((soundVolumes[kind] != null ? soundVolumes[kind] : 0.35) * 100)
       );
     });
   });
@@ -1334,18 +1057,16 @@
   document.querySelectorAll("[data-sound-stop]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       const kind = btn.getAttribute("data-sound-stop");
-      if (currentAdultSound && currentAdultSound.kind === kind) {
-        stopAdultSound();
-      }
+      if (currentSound && currentSound.kind === kind) stopStandaloneSound();
     });
   });
 
   // ---------------------------------------------------------------------------
-  // Service worker (relative path for GitHub Pages /fluffy-bunies/)
+  // Service worker
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v9-night-only";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v10-routine";
     var reloading = false;
 
     function fluffyReloadOnce() {
@@ -1363,22 +1084,16 @@
     navigator.serviceWorker.addEventListener("message", function (event) {
       if (event.data && event.data.type === "FLUFFY_SW_UPDATED") fluffyReloadOnce();
     });
-
     navigator.serviceWorker.addEventListener("controllerchange", fluffyReloadOnce);
 
     window.addEventListener("load", function () {
       navigator.serviceWorker.register("./sw.js").then(function (reg) {
         if (reg && typeof reg.update === "function") reg.update();
       }).catch(function () {
-        /* offline install is best-effort */
+        /* ignore */
       });
     });
   }
 
-  // ---------------------------------------------------------------------------
-  // Init
-  // ---------------------------------------------------------------------------
-
-  setPageBrightness(1);
-  setBedtimeVeil(0);
+  setRoutineVeil(0);
 })();

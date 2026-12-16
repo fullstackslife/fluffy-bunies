@@ -3,76 +3,34 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="A sleepy reverse-psychology app to help you fall asleep. Don't think about fluffy bunnies.">
+  <meta name="description" content="Don't think about fluffy bunnies. A gentle bedtime add-on for ages 8 to 11.">
   <meta name="theme-color" content="#0f172a">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Don't Think About Fluffy Bunnies</title>
   <meta http-equiv="Cache-Control" content="no-cache">
-  <link rel="manifest" href="manifest.webmanifest?v=9">
-  <link rel="icon" href="icon-192.svg?v=9" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon-192.svg?v=9">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="manifest" href="manifest.webmanifest?v=10">
+  <link rel="icon" href="icon-192.svg?v=10" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.svg?v=10">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Bedtime Mode launch: first control on the page -->
-  <div class="bedtime-launch" id="bedtime-launch">
-    <button
-      type="button"
-      class="btn-bedtime-start"
-      id="btn-bedtime-start"
-      aria-label="Start Bedtime Mode for twenty minutes">
-      <svg class="moon-icon" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" focusable="false">
-        <circle cx="24" cy="24" r="16" fill="#f0d9a8"/>
-        <circle cx="30" cy="18" r="14" fill="#1a2744"/>
-        <path d="M16 26c1.2 1.4 2.8 2.2 4.5 2.2" fill="none" stroke="#c48b8b" stroke-width="1.4" stroke-linecap="round"/>
-        <path d="M28 26c1.2 1.4 2.8 2.2 4.5 2.2" fill="none" stroke="#c48b8b" stroke-width="1.4" stroke-linecap="round" opacity="0"/>
-        <ellipse cx="18" cy="28" rx="2.2" ry="1.4" fill="#e8a0a8" opacity="0.7"/>
-        <path d="M20 22.5c0.8-0.6 1.8-0.6 2.4 0" fill="none" stroke="#5c4a3a" stroke-width="1.3" stroke-linecap="round"/>
-        <path d="M27.5 22.5c0.8-0.6 1.8-0.6 2.4 0" fill="none" stroke="#5c4a3a" stroke-width="1.3" stroke-linecap="round"/>
-      </svg>
-      <span>Start Bedtime Mode</span>
-    </button>
-
-    <div class="bedtime-setup" id="bedtime-setup" aria-label="Bedtime Mode parent choices">
-      <div class="setup-row" role="group" aria-label="Bedtime length">
-        <span class="setup-label">Length</span>
-        <div class="setup-choices">
-          <button type="button" class="setup-choice" data-bedtime-minutes="10" aria-pressed="false">10 min</button>
-          <button type="button" class="setup-choice is-selected" data-bedtime-minutes="20" aria-pressed="true">20 min</button>
-          <button type="button" class="setup-choice" data-bedtime-minutes="30" aria-pressed="false">30 min</button>
-          <button type="button" class="setup-choice" data-bedtime-minutes="45" aria-pressed="false">45 min</button>
-        </div>
-      </div>
-      <div class="setup-row" role="group" aria-label="Bedtime sound">
-        <span class="setup-label">Sound</span>
-        <div class="setup-choices">
-          <button type="button" class="setup-choice is-selected" data-bedtime-sound="brown" aria-pressed="true">Brown Noise</button>
-          <button type="button" class="setup-choice" data-bedtime-sound="rain" aria-pressed="false">Soft Rain</button>
-          <button type="button" class="setup-choice" data-bedtime-sound="wind" aria-pressed="false">Wind</button>
-        </div>
-      </div>
-    </div>
-
-    <p class="bedtime-launch-hint">One cozy tap. Soft bunnies do the rest. Choices are remembered on this device.</p>
-  </div>
-
   <header class="site-header">
     <nav class="site-nav" aria-label="Page sections">
-      <a href="#hero">Home</a>
-      <a href="#timer">Timer</a>
-      <a href="#patrol">Patrol</a>
+      <a href="#home">Home</a>
+      <a href="#routine">Routine</a>
       <a href="#breathe">Breathe</a>
-      <a href="#bore">Bore</a>
+      <a href="#patrol">Patrol</a>
+      <a href="#sounds">Sounds</a>
     </nav>
   </header>
 
   <div id="page" class="page">
     <main id="main">
-      <!-- 1. Hero -->
-      <section class="section hero" id="hero" aria-labelledby="hero-title">
+      <!-- Home -->
+      <section class="section hero" id="home" aria-labelledby="home-title">
         <div class="hero-art" aria-hidden="true">
           <div class="hero-glow"></div>
           <svg class="hero-moon-face" viewBox="0 0 140 140" width="110" height="110" focusable="false">
@@ -113,45 +71,57 @@
             </svg>
           </div>
         </div>
-        <h1 id="hero-title">Don't Think About Fluffy Bunnies</h1>
-        <p class="tagline">A sleepy reverse-psychology app to help you fall asleep</p>
-        <p class="hero-copy">
-          Telling someone not to think about fluffy bunnies makes them think about fluffy bunnies.
-          This little night page leans into that joke with soft, slow, silly calm until your eyes get heavy.
-        </p>
-        <button type="button" class="btn btn-primary" id="btn-start-wind-down" aria-label="Start winding down, scroll to Bunny Patrol, begin twenty minute timer">
-          Start Winding Down
+        <h1 id="home-title">Don't Think About Fluffy Bunnies</h1>
+        <p class="tagline">Try not to think about them… and there they are.</p>
+      </section>
+
+      <!-- Tonight's Routine -->
+      <section class="section card" id="routine" aria-labelledby="routine-title">
+        <h2 id="routine-title">Tonight's Routine</h2>
+        <ol class="routine-steps">
+          <li>Breathe together</li>
+          <li>Shoo the bunnies</li>
+          <li>Lights fade out</li>
+        </ol>
+
+        <button
+          type="button"
+          class="btn-routine-start"
+          id="btn-routine-start"
+          aria-label="Start Tonight's Routine">
+          <svg class="moon-icon" viewBox="0 0 48 48" width="44" height="44" aria-hidden="true" focusable="false">
+            <circle cx="24" cy="24" r="16" fill="#f0d9a8"/>
+            <circle cx="30" cy="18" r="14" fill="#1a2744"/>
+            <ellipse cx="18" cy="28" rx="2.2" ry="1.4" fill="#e8a0a8" opacity="0.7"/>
+            <path d="M20 22.5c0.8-0.6 1.8-0.6 2.4 0" fill="none" stroke="#5c4a3a" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+          <span>Start Tonight's Routine</span>
         </button>
-      </section>
 
-      <!-- 2. Wind-Down Timer -->
-      <section class="section card" id="timer" aria-labelledby="timer-title">
-        <h2 id="timer-title">Wind-Down Timer</h2>
-        <p class="section-lead">Pick a quiet stretch. The page will dim slowly as the minutes pass.</p>
-        <div class="timer-display" id="timer-display" aria-live="polite" aria-atomic="true">--:--</div>
-        <div class="btn-row" role="group" aria-label="Timer length">
-          <button type="button" class="btn" data-timer-minutes="5" aria-label="Start five minute timer">5 min</button>
-          <button type="button" class="btn" data-timer-minutes="10" aria-label="Start ten minute timer">10 min</button>
-          <button type="button" class="btn" data-timer-minutes="20" aria-label="Start twenty minute timer">20 min</button>
-          <button type="button" class="btn" data-timer-minutes="30" aria-label="Start thirty minute timer">30 min</button>
-          <button type="button" class="btn btn-ghost" id="btn-timer-stop" aria-label="Stop wind-down timer">Stop</button>
+        <div class="routine-setup" id="routine-setup" aria-label="Routine parent choices">
+          <div class="setup-row" role="group" aria-label="Routine length">
+            <span class="setup-label">Length</span>
+            <div class="setup-choices">
+              <button type="button" class="setup-choice" data-routine-minutes="10" aria-pressed="false">10 min</button>
+              <button type="button" class="setup-choice is-selected" data-routine-minutes="15" aria-pressed="true">15 min</button>
+              <button type="button" class="setup-choice" data-routine-minutes="20" aria-pressed="false">20 min</button>
+            </div>
+          </div>
+          <div class="setup-row" role="group" aria-label="Routine sound">
+            <span class="setup-label">Sound</span>
+            <div class="setup-choices">
+              <button type="button" class="setup-choice is-selected" data-routine-sound="brown" aria-pressed="true">Brown Noise</button>
+              <button type="button" class="setup-choice" data-routine-sound="rain" aria-pressed="false">Soft Rain</button>
+              <button type="button" class="setup-choice" data-routine-sound="wind" aria-pressed="false">Wind</button>
+            </div>
+          </div>
         </div>
       </section>
 
-      <!-- 3. Bunny Patrol -->
-      <section class="section card" id="patrol" aria-labelledby="patrol-title">
-        <h2 id="patrol-title">Bunny Patrol</h2>
-        <p class="section-lead">Soft bunnies will appear. Tap one and it gets sleepy, then drifts away.</p>
-        <p class="quiet-counter" id="patrol-counter" aria-live="polite">Bunnies shooed: 0</p>
-        <div class="sky-panel" id="patrol-sky" role="application" aria-label="Night sky for bunny patrol">
-          <div class="stars" aria-hidden="true"></div>
-        </div>
-      </section>
-
-      <!-- 4. Breathe, No Bunnies -->
+      <!-- Breathe -->
       <section class="section card" id="breathe" aria-labelledby="breathe-title">
-        <h2 id="breathe-title">Breathe, No Bunnies</h2>
-        <p class="section-lead">A calm 4-7-8 breath. Inhale four, hold seven, exhale eight.</p>
+        <h2 id="breathe-title">Breathe</h2>
+        <p class="section-lead">Breathe in with the circle. Let it out slow.</p>
         <div class="breathe-stage">
           <div class="breathe-circle" id="breathe-circle" aria-hidden="true"></div>
           <div class="breathe-label" id="breathe-label" aria-live="polite">
@@ -178,120 +148,141 @@
           </div>
         </div>
         <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="btn-breathe-start" aria-label="Start breathing exercise">Start</button>
-          <button type="button" class="btn btn-ghost" id="btn-breathe-stop" aria-label="Stop breathing exercise">Stop</button>
+          <button type="button" class="btn btn-primary" id="btn-breathe-start" aria-label="Start breathing">Start</button>
+          <button type="button" class="btn btn-ghost" id="btn-breathe-stop" aria-label="Stop breathing">Stop</button>
         </div>
       </section>
 
-      <!-- 5. Bore Me To Sleep and Sleep Sounds -->
-      <section class="section card" id="bore" aria-labelledby="bore-title">
-        <h2 id="bore-title">Bore Me To Sleep and Sleep Sounds</h2>
-        <p class="section-lead">Dull facts on the left. Soft generated noise on the right. Or stacked on a phone.</p>
-        <div class="bore-grid">
-          <div class="bore-stories">
-            <h3>Bore Me</h3>
-            <article class="story-panel" id="story-panel" aria-live="polite">
-              <h4 id="story-title"></h4>
-              <p id="story-body"></p>
-            </article>
-            <button type="button" class="btn" id="btn-next-story" aria-label="Show next boring story">Next Story</button>
-          </div>
-          <div class="bore-sounds">
-            <h3>Sleep Sounds</h3>
-            <p class="sound-note">Made with the Web Audio API. No audio files.</p>
-            <div class="sound-list">
-              <div class="sound-item" data-sound="brown">
-                <span class="sound-name">Brown Noise</span>
-                <div class="sound-controls">
-                  <button type="button" class="btn btn-small" data-sound-play="brown" aria-label="Play brown noise">Play</button>
-                  <button type="button" class="btn btn-small btn-ghost" data-sound-stop="brown" aria-label="Stop brown noise">Stop</button>
-                </div>
-                <label class="slider-label">
-                  Volume
-                  <input type="range" min="0" max="100" value="35" data-sound-volume="brown" aria-label="Brown noise volume">
-                </label>
-              </div>
-              <div class="sound-item" data-sound="rain">
-                <span class="sound-name">Soft Rain</span>
-                <div class="sound-controls">
-                  <button type="button" class="btn btn-small" data-sound-play="rain" aria-label="Play soft rain">Play</button>
-                  <button type="button" class="btn btn-small btn-ghost" data-sound-stop="rain" aria-label="Stop soft rain">Stop</button>
-                </div>
-                <label class="slider-label">
-                  Volume
-                  <input type="range" min="0" max="100" value="35" data-sound-volume="rain" aria-label="Soft rain volume">
-                </label>
-              </div>
-              <div class="sound-item" data-sound="wind">
-                <span class="sound-name">Wind</span>
-                <div class="sound-controls">
-                  <button type="button" class="btn btn-small" data-sound-play="wind" aria-label="Play wind">Play</button>
-                  <button type="button" class="btn btn-small btn-ghost" data-sound-stop="wind" aria-label="Stop wind">Stop</button>
-                </div>
-                <label class="slider-label">
-                  Volume
-                  <input type="range" min="0" max="100" value="35" data-sound-volume="wind" aria-label="Wind volume">
-                </label>
-              </div>
+      <!-- Bunny Patrol -->
+      <section class="section card" id="patrol" aria-labelledby="patrol-title">
+        <h2 id="patrol-title">Bunny Patrol</h2>
+        <p class="section-lead">Soft bunnies will appear. Tap one and it drifts away.</p>
+        <p class="quiet-counter" id="patrol-counter" aria-live="polite">Bunnies shooed: 0</p>
+        <div class="sky-panel" id="patrol-sky" role="application" aria-label="Night sky for bunny patrol">
+          <div class="stars" aria-hidden="true"></div>
+          <svg class="patrol-moon" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true" focusable="false">
+            <circle cx="32" cy="32" r="18" fill="#f0d9a8"/>
+            <circle cx="40" cy="26" r="16" fill="#1a2240"/>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Sounds -->
+      <section class="section card" id="sounds" aria-labelledby="sounds-title">
+        <h2 id="sounds-title">Sleep Sounds</h2>
+        <p class="section-lead">Soft sounds made in the browser. No audio files.</p>
+        <div class="sound-list">
+          <div class="sound-item" data-sound="brown">
+            <span class="sound-name">Brown Noise</span>
+            <div class="sound-controls">
+              <button type="button" class="btn btn-small" data-sound-play="brown" aria-label="Play brown noise">Play</button>
+              <button type="button" class="btn btn-small btn-ghost" data-sound-stop="brown" aria-label="Stop brown noise">Stop</button>
             </div>
+            <label class="slider-label">
+              Volume
+              <input type="range" min="0" max="100" value="35" data-sound-volume="brown" aria-label="Brown noise volume">
+            </label>
+          </div>
+          <div class="sound-item" data-sound="rain">
+            <span class="sound-name">Soft Rain</span>
+            <div class="sound-controls">
+              <button type="button" class="btn btn-small" data-sound-play="rain" aria-label="Play soft rain">Play</button>
+              <button type="button" class="btn btn-small btn-ghost" data-sound-stop="rain" aria-label="Stop soft rain">Stop</button>
+            </div>
+            <label class="slider-label">
+              Volume
+              <input type="range" min="0" max="100" value="35" data-sound-volume="rain" aria-label="Soft rain volume">
+            </label>
+          </div>
+          <div class="sound-item" data-sound="wind">
+            <span class="sound-name">Wind</span>
+            <div class="sound-controls">
+              <button type="button" class="btn btn-small" data-sound-play="wind" aria-label="Play wind">Play</button>
+              <button type="button" class="btn btn-small btn-ghost" data-sound-stop="wind" aria-label="Stop wind">Stop</button>
+            </div>
+            <label class="slider-label">
+              Volume
+              <input type="range" min="0" max="100" value="35" data-sound-volume="wind" aria-label="Wind volume">
+            </label>
           </div>
         </div>
       </section>
     </main>
 
     <footer class="site-footer">
-      <p>Made for sleepy brains. Don't think about fluffy bunnies.</p>
-      <p class="fine-print">Not medical advice.</p>
+      <p>Don't think about fluffy bunnies.</p>
     </footer>
   </div>
 
-  <!-- Adult wind-down Goodnight overlay -->
+  <!-- Tonight's Routine full-screen overlay -->
   <div
-    id="goodnight-overlay"
-    class="goodnight-overlay"
+    id="routine-overlay"
+    class="routine-overlay"
     role="dialog"
     aria-modal="true"
-    aria-labelledby="goodnight-title"
-    hidden>
-    <p id="goodnight-title" class="goodnight-text">Goodnight.</p>
-    <button type="button" class="btn btn-ghost goodnight-dismiss" id="btn-goodnight-dismiss" aria-label="Close goodnight screen">Close</button>
-  </div>
-
-  <!-- Bedtime Mode full-screen overlay -->
-  <div
-    id="bedtime-overlay"
-    class="bedtime-overlay"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Bedtime Mode night sky"
+    aria-label="Tonight's Routine"
     tabindex="-1"
     hidden>
-    <div class="bedtime-sky" id="bedtime-sky">
-      <div class="stars bedtime-stars" aria-hidden="true"></div>
-      <div class="bedtime-veil" id="bedtime-veil" aria-hidden="true"></div>
-      <p class="bedtime-line" id="bedtime-line" aria-live="polite"></p>
-      <p class="bedtime-wake-tip" id="bedtime-wake-tip" hidden>If the screen turns off, set Auto-Lock to Never for bedtime.</p>
-      <button
-        type="button"
-        class="bedtime-end"
-        id="bedtime-end"
-        hidden
-        aria-label="Hold two seconds to leave bedtime mode">
-        <span class="bedtime-end-word">Goodnight.</span>
-        <span class="hold-progress" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="40" height="40" focusable="false">
-            <circle class="hold-track" cx="20" cy="20" r="16"></circle>
-            <circle class="hold-fill" cx="20" cy="20" r="16"></circle>
+    <!-- Phase 1: Breathe -->
+    <div class="routine-phase routine-phase-breathe" id="routine-phase-breathe" hidden>
+      <p class="routine-phase-hint">Breathe in with the circle. Let it out slow.</p>
+      <div class="breathe-stage routine-breathe-stage">
+        <div class="breathe-circle" id="routine-breathe-circle" aria-hidden="true"></div>
+        <div class="breathe-label" aria-live="polite">
+          <span id="routine-breathe-phase">Ready</span>
+          <span id="routine-breathe-count" class="breathe-count"></span>
+        </div>
+        <div class="routine-breathe-bunny" aria-hidden="true">
+          <svg class="bunny-svg" viewBox="0 0 80 90" width="56" height="64" focusable="false">
+            <ellipse cx="28" cy="22" rx="9" ry="22" fill="#f2e4f4"/>
+            <ellipse cx="52" cy="22" rx="9" ry="22" fill="#f2e4f4"/>
+            <ellipse cx="28" cy="20" rx="4" ry="14" fill="#f0b8c4"/>
+            <ellipse cx="52" cy="20" rx="4" ry="14" fill="#f0b8c4"/>
+            <ellipse cx="40" cy="58" rx="24" ry="22" fill="#f7eef8"/>
+            <ellipse cx="40" cy="64" rx="14" ry="12" fill="#ffe8ef"/>
+            <circle cx="31" cy="54" r="4.2" fill="#3d3550"/>
+            <circle cx="49" cy="54" r="4.2" fill="#3d3550"/>
+            <circle cx="32.4" cy="52.6" r="1.4" fill="#fff"/>
+            <circle cx="50.4" cy="52.6" r="1.4" fill="#fff"/>
+            <ellipse cx="40" cy="62" rx="3" ry="2.2" fill="#d9899a"/>
+            <path d="M36 66c2.2 2.4 5.8 2.4 8 0" fill="none" stroke="#c48b8b" stroke-width="1.6" stroke-linecap="round"/>
+            <ellipse cx="24" cy="60" rx="5" ry="3.5" fill="#f0b8c4" opacity="0.7"/>
+            <ellipse cx="56" cy="60" rx="5" ry="3.5" fill="#f0b8c4" opacity="0.7"/>
           </svg>
-        </span>
-        <span class="hold-hint">Hold to leave</span>
-      </button>
+        </div>
+      </div>
     </div>
+
+    <!-- Phase 2: Bedtime bunnies -->
+    <div class="routine-phase routine-phase-sky" id="routine-phase-sky" hidden>
+      <div class="routine-sky" id="routine-sky">
+        <div class="stars routine-stars" aria-hidden="true"></div>
+        <div class="routine-veil" id="routine-veil" aria-hidden="true"></div>
+        <p class="routine-line" id="routine-line" aria-live="polite"></p>
+        <p class="routine-wake-tip" id="routine-wake-tip" hidden>If the screen turns off, set Auto-Lock to Never for bedtime.</p>
+        <button
+          type="button"
+          class="routine-end"
+          id="routine-end"
+          hidden
+          aria-label="Hold two seconds to leave Tonight's Routine">
+          <span class="routine-end-word">Goodnight.</span>
+          <span class="hold-progress" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="40" height="40" focusable="false">
+              <circle class="hold-track" cx="20" cy="20" r="16"></circle>
+              <circle class="hold-fill" cx="20" cy="20" r="16"></circle>
+            </svg>
+          </span>
+          <span class="hold-hint">Hold to leave</span>
+        </button>
+      </div>
+    </div>
+
     <button
       type="button"
-      class="btn-bedtime-stop"
-      id="btn-bedtime-stop"
-      aria-label="Hold two seconds to stop bedtime mode">
+      class="btn-routine-stop"
+      id="btn-routine-stop"
+      aria-label="Hold two seconds to stop Tonight's Routine">
       <span class="hold-progress" aria-hidden="true">
         <svg viewBox="0 0 40 40" width="28" height="28" focusable="false">
           <circle class="hold-track" cx="20" cy="20" r="16"></circle>
@@ -302,7 +293,6 @@
     </button>
   </div>
 
-  <!-- Reusable cute bunny SVG template -->
   <template id="bunny-template">
     <svg class="bunny-svg" viewBox="0 0 80 90" width="64" height="72" aria-hidden="true" focusable="false">
       <ellipse cx="28" cy="22" rx="9" ry="22" fill="#f2e4f4"/>
@@ -324,6 +314,6 @@
     </svg>
   </template>
 
-  <script src="app.js?v=9" defer></script>
+  <script src="app.js?v=10" defer></script>
 </body>
 </html>
