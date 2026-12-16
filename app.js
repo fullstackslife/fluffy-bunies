@@ -315,7 +315,6 @@
   let bedtimeClips = [];
   let storyEntries = [];
   let guidedVoiceOff = false;
-  let breathVoiceSession = null;
   let bedtimeVoiceEnabled = false;
   let bedtimeVoiceGain = 1;
   let activeSpoken = null;
@@ -325,33 +324,20 @@
   let meditationEntries = [];
   let activeMeditationId = null;
   let meditationProgressRaf = null;
+  let pageGuidedActive = false;
+  let pageGuidedPaused = false;
 
   function audioPath(folder, filename) {
     return "audio/" + folder + "/" + filename;
   }
 
-  function resetBreathVoiceSession() {
-    breathVoiceSession = {
-      inhaleCount: 0,
-      exhaleCount: 0,
-      cycle: 0,
-      playedEyesHeavy: false,
-      playedDoingGreat: false,
-      lastExtraCycle: -99
-    };
-  }
-
-  function getBreathClipById(id) {
-    for (let i = 0; i < breathingClips.length; i++) {
-      if (breathingClips[i].id === id) return breathingClips[i];
+  function getGuidedMeditationUrl() {
+    for (let i = 0; i < meditationEntries.length; i++) {
+      if (meditationEntries[i].filename === "guided-breathing-meditation.mp3") {
+        return meditationEntries[i].url;
+      }
     }
-    return null;
-  }
-
-  function playBreathClipById(id, volumeScale) {
-    const clip = getBreathClipById(id);
-    if (!clip || !clip.url) return;
-    playSpokenClip(clip.url, volumeScale == null ? 1 : volumeScale);
+    return "audio/meditation/guided-breathing-meditation.mp3";
   }
 
   function probeAudioFile(url) {
@@ -534,7 +520,11 @@
         ).then(function (results) {
           breathingClips = results
             .filter(function (r) {
-              return r.ok && r.item.section === "breathing";
+              return (
+                r.ok &&
+                r.item.section === "breathing" &&
+                r.item.status !== "archived"
+              );
             })
             .map(function (r) {
               return {
@@ -545,7 +535,11 @@
             });
           bedtimeClips = results
             .filter(function (r) {
-              return r.ok && r.item.section === "bedtime";
+              return (
+                r.ok &&
+                r.item.section === "bedtime" &&
+                r.item.status !== "archived"
+              );
             })
             .map(function (r) {
               return {
@@ -558,7 +552,12 @@
           bedtimeVoiceEnabled = bedtimeClips.length > 0;
           storyEntries = results
             .filter(function (r) {
-              return r.ok && r.item.section === "stories";
+              return (
+                r.ok &&
+                r.item.section === "stories" &&
+                r.item.status !== "sample" &&
+                r.item.status !== "archived"
+              );
             })
             .map(function (r) {
               return {
@@ -570,7 +569,12 @@
             });
           meditationEntries = results
             .filter(function (r) {
-              return r.ok && r.item.section === "meditation";
+              return (
+                r.ok &&
+                r.item.section === "meditation" &&
+                r.item.status !== "archived" &&
+                r.item.status !== "sample"
+              );
             })
             .map(function (r) {
               return {
@@ -599,92 +603,6 @@
       });
   }
 
-  function playBreathingClipForPhase(phaseName, meta) {
-    if (!breathingClips.length) return;
-    if (!breathVoiceSession) resetBreathVoiceSession();
-    const session = breathVoiceSession;
-    const info = meta || {};
-    const forRoutine = !!info.routine;
-    const vol = forRoutine ? 1 : 1;
-    const remainingMs = info.endAt ? Math.max(0, info.endAt - Date.now()) : null;
-    const isFinal =
-      remainingMs != null && remainingMs > 0 && remainingMs <= 14 * 1000;
-
-    // Routine: quiet, sparse, predictable. Cue on inhale only, plus a soft
-    // sleep-now on the last exhale. No hold talk, no surprise extras.
-    if (forRoutine) {
-      if (phaseName === "inhale") {
-        if (isFinal) {
-          playSpokenClip(
-            (getBreathClipById("last-one") || {}).url,
-            vol,
-            { routine: true }
-          );
-        } else if (session.inhaleCount === 0) {
-          playSpokenClip((getBreathClipById("inhale") || {}).url, vol, { routine: true });
-        } else if (session.inhaleCount % 2 === 1) {
-          playSpokenClip(
-            (getBreathClipById("inhale-again") || {}).url,
-            vol,
-            { routine: true }
-          );
-        }
-        // Even inhale counts after the first stay quiet so it is not constant talk.
-        session.inhaleCount += 1;
-        return;
-      }
-      if (phaseName === "exhale" && isFinal) {
-        playSpokenClip((getBreathClipById("sleep-now") || {}).url, vol, { routine: true });
-        session.exhaleCount += 1;
-      }
-      return;
-    }
-
-    if (phaseName === "inhale") {
-      if (isFinal) {
-        playBreathClipById("last-one", vol);
-      } else if (session.inhaleCount === 0) {
-        playBreathClipById("inhale", vol);
-      } else {
-        playBreathClipById("inhale-again", vol);
-      }
-      session.inhaleCount += 1;
-      return;
-    }
-
-    if (phaseName === "hold") {
-      const cycle = info.cycles != null ? info.cycles : session.cycle;
-      const canExtra = cycle - session.lastExtraCycle >= 3;
-      if (!session.playedEyesHeavy && cycle === 3) {
-        playBreathClipById("eyes-heavy", vol);
-        session.playedEyesHeavy = true;
-        session.lastExtraCycle = cycle;
-        return;
-      }
-      if (session.playedEyesHeavy && !session.playedDoingGreat && cycle === 7 && canExtra) {
-        playBreathClipById("doing-great", vol);
-        session.playedDoingGreat = true;
-        session.lastExtraCycle = cycle;
-        return;
-      }
-      // Hold is short. Skip most hold clips so voice is not cut off mid-word.
-      if (session.inhaleCount <= 1) playBreathClipById("hold", vol);
-      return;
-    }
-
-    if (phaseName === "exhale") {
-      if (isFinal) {
-        playBreathClipById("sleep-now", vol);
-      } else if (session.exhaleCount === 0) {
-        playBreathClipById("exhale", vol);
-      } else if (session.exhaleCount % 2 === 0) {
-        playBreathClipById("exhale-again", vol);
-      }
-      session.exhaleCount += 1;
-      session.cycle = (info.cycles != null ? info.cycles : session.cycle) + 1;
-    }
-  }
-
   function playBedtimeClipAtIndex(index) {
     if (isRoutineNoSound()) return;
     if (!bedtimeVoiceEnabled || !bedtimeClips.length) return;
@@ -706,12 +624,14 @@
     const opts = options || {};
     const state = {
       running: false,
+      paused: false,
       phaseIndex: 0,
       phaseStart: 0,
       cycles: 0,
       raf: null,
       peekTimer: null,
-      endAt: 0
+      endAt: 0,
+      pauseStarted: 0
     };
 
     function setPhaseClass(className) {
@@ -746,7 +666,9 @@
 
     function clearBreath(notifyStop) {
       state.running = false;
+      state.paused = false;
       state.endAt = 0;
+      state.pauseStarted = 0;
       if (state.raf) {
         cancelAnimationFrame(state.raf);
         state.raf = null;
@@ -761,8 +683,28 @@
       clearBreath(true);
     }
 
+    function pause() {
+      if (!state.running || state.paused) return;
+      state.paused = true;
+      state.pauseStarted = Date.now();
+      if (state.raf) {
+        cancelAnimationFrame(state.raf);
+        state.raf = null;
+      }
+    }
+
+    function resume() {
+      if (!state.running || !state.paused) return;
+      const pausedFor = Date.now() - state.pauseStarted;
+      state.phaseStart += pausedFor;
+      if (state.endAt) state.endAt += pausedFor;
+      state.paused = false;
+      state.pauseStarted = 0;
+      tick();
+    }
+
     function tick() {
-      if (!state.running) return;
+      if (!state.running || state.paused) return;
       if (state.endAt && Date.now() >= state.endAt) {
         stop();
         return;
@@ -791,6 +733,7 @@
       const startOpts = startOptions || {};
       clearBreath(false);
       state.running = true;
+      state.paused = false;
       state.phaseIndex = 0;
       state.phaseStart = Date.now();
       state.cycles = 0;
@@ -800,7 +743,18 @@
       tick();
     }
 
-    return { start: start, stop: stop, isRunning: function () { return state.running; } };
+    return {
+      start: start,
+      stop: stop,
+      pause: pause,
+      resume: resume,
+      isRunning: function () {
+        return state.running;
+      },
+      isPaused: function () {
+        return state.paused;
+      }
+    };
   }
 
   // ---------------------------------------------------------------------------
@@ -878,12 +832,13 @@
     document.getElementById("breathe-count"),
     document.getElementById("breathe-peek"),
     {
-      onPhaseStart: function (phaseName, meta) {
-        if (guidedVoiceOff) return;
-        playBreathingClipForPhase(phaseName, meta);
-      },
       onStop: function () {
-        stopSpokenClip();
+        if (pageGuidedActive) {
+          pageGuidedActive = false;
+          pageGuidedPaused = false;
+          stopSpokenClip(false);
+          if (btnGuidedBreathe) btnGuidedBreathe.textContent = "Play Guided Breathing";
+        }
       }
     }
   );
@@ -893,17 +848,7 @@
     document.getElementById("routine-breathe-phase"),
     document.getElementById("routine-breathe-count"),
     null,
-    {
-      onPhaseStart: function (phaseName, meta) {
-        if (isRoutineNoSound()) return;
-        const info = meta || {};
-        info.routine = true;
-        playBreathingClipForPhase(phaseName, info);
-      },
-      onStop: function () {
-        stopSpokenClip(false);
-      }
-    }
+    null
   );
 
   function parseRoutineMinutes(raw) {
@@ -1104,6 +1049,7 @@
   }
 
   function enterSkyPhase() {
+    stopSpokenClip(true);
     routine.phase = "sky";
     routineBreather.stop();
     routinePhaseBreathe.hidden = true;
@@ -1223,7 +1169,11 @@
     if (!isRoutineNoSound()) {
       await resumeAudio();
       startRoutineNoise(routine.sound);
-      resetBreathVoiceSession();
+      const guidedUrl = getGuidedMeditationUrl();
+      const guidedOk = await probeAudioFile(guidedUrl);
+      if (guidedOk) {
+        playSpokenClip(guidedUrl, 1, { routine: true });
+      }
     }
     const locked = await requestWakeLock();
     if (!locked) showWakeTipOnce();
@@ -1387,37 +1337,124 @@
   const meditationArea = document.getElementById("meditation-area");
   const meditationList = document.getElementById("meditation-list");
 
-  async function startPageBreathSession(durationMs) {
+  function resetGuidedButtonLabel() {
+    if (btnGuidedBreathe) btnGuidedBreathe.textContent = "Play Guided Breathing";
+  }
+
+  function stopPageBreathEverything() {
+    pageGuidedActive = false;
+    pageGuidedPaused = false;
+    pageBreather.stop();
+    stopSpokenClip();
+    resetGuidedButtonLabel();
+  }
+
+  async function startSilentBreathLoop() {
+    pageGuidedActive = false;
+    pageGuidedPaused = false;
+    resetGuidedButtonLabel();
     stopMeditationPlayback();
     stopStoryPlayback();
     stopStandaloneSound();
     stopSpokenClip();
+    pageBreather.start({});
+  }
+
+  async function startGuidedBreathingSession() {
+    stopMeditationPlayback();
+    stopStoryPlayback();
+    stopStandaloneSound();
+    stopSpokenClip(true);
     guidedVoiceOff = !!(voiceOffToggle && voiceOffToggle.checked);
-    resetBreathVoiceSession();
-    if (!guidedVoiceOff && breathingClips.length) {
-      await resumeAudio();
+    pageGuidedActive = true;
+    pageGuidedPaused = false;
+    pageBreather.start({});
+    if (btnGuidedBreathe) btnGuidedBreathe.textContent = "Pause";
+
+    if (guidedVoiceOff) return;
+
+    await resumeAudio();
+    const guidedUrl = getGuidedMeditationUrl();
+    const guidedOk = await probeAudioFile(guidedUrl);
+    if (!guidedOk || !pageGuidedActive) return;
+
+    const el = playSpokenClip(guidedUrl, 1, {});
+    if (!el) return;
+    el.addEventListener("ended", function () {
+      if (!pageGuidedActive) return;
+      pageGuidedActive = false;
+      pageGuidedPaused = false;
+      pageBreather.stop();
+      resetGuidedButtonLabel();
+    });
+  }
+
+  function toggleGuidedPauseResume() {
+    if (!pageGuidedActive) return;
+    if (pageGuidedPaused) {
+      pageBreather.resume();
+      if (activeSpoken) {
+        const playPromise = activeSpoken.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(function () {
+            /* ignore */
+          });
+        }
+      }
+      pageGuidedPaused = false;
+      if (btnGuidedBreathe) btnGuidedBreathe.textContent = "Pause";
+      return;
     }
-    pageBreather.start(durationMs ? { durationMs: durationMs } : {});
+    pageBreather.pause();
+    if (activeSpoken) {
+      try {
+        activeSpoken.pause();
+      } catch (_) {
+        /* ignore */
+      }
+    }
+    pageGuidedPaused = true;
+    if (btnGuidedBreathe) btnGuidedBreathe.textContent = "Resume";
   }
 
   document.getElementById("btn-breathe-start").addEventListener("click", function () {
-    startPageBreathSession(0);
+    startSilentBreathLoop();
   });
   document.getElementById("btn-breathe-stop").addEventListener("click", function () {
-    pageBreather.stop();
-    stopSpokenClip();
+    stopPageBreathEverything();
   });
 
   if (btnGuidedBreathe) {
     btnGuidedBreathe.addEventListener("click", function () {
-      startPageBreathSession(3 * 60 * 1000);
+      if (pageGuidedActive) {
+        toggleGuidedPauseResume();
+        return;
+      }
+      startGuidedBreathingSession();
     });
   }
 
   if (voiceOffToggle) {
-    voiceOffToggle.addEventListener("change", function () {
+    voiceOffToggle.addEventListener("change", async function () {
       guidedVoiceOff = !!voiceOffToggle.checked;
-      if (guidedVoiceOff) stopSpokenClip();
+      if (guidedVoiceOff) {
+        stopSpokenClip();
+        return;
+      }
+      if (!pageGuidedActive || pageGuidedPaused || activeSpoken) return;
+      await resumeAudio();
+      const guidedUrl = getGuidedMeditationUrl();
+      const guidedOk = await probeAudioFile(guidedUrl);
+      if (!guidedOk || !pageGuidedActive || pageGuidedPaused) return;
+      const el = playSpokenClip(guidedUrl, 1, {});
+      if (!el) return;
+      el.addEventListener("ended", function () {
+        if (!pageGuidedActive) return;
+        pageGuidedActive = false;
+        pageGuidedPaused = false;
+        pageBreather.stop();
+        resetGuidedButtonLabel();
+      });
     });
   }
 
@@ -1796,11 +1833,17 @@
     });
   }
 
+  function hasGuidedMeditation() {
+    return !!getGuidedMeditationUrl() && meditationEntries.some(function (item) {
+      return item.filename === "guided-breathing-meditation.mp3";
+    });
+  }
+
   function revealGuidedBreathingUi() {
-    if (breathingClips.length && btnGuidedBreathe) {
+    if (hasGuidedMeditation() && btnGuidedBreathe) {
       btnGuidedBreathe.hidden = false;
     }
-    if (breathingClips.length && voiceToggleWrap) {
+    if (hasGuidedMeditation() && voiceToggleWrap) {
       voiceToggleWrap.hidden = false;
     }
   }
@@ -1810,7 +1853,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v15-soft-voice";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v16-willow";
     var reloading = false;
 
     function fluffyReloadOnce() {

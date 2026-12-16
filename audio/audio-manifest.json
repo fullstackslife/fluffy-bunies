@@ -7,7 +7,7 @@
     "title": "Inhale",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 26,
-    "status": "rendered"
+    "status": "archived"
   },
   {
     "id": "hold",
@@ -17,7 +17,7 @@
     "title": "Hold",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 21,
-    "status": "rendered"
+    "status": "archived"
   },
   {
     "id": "exhale",
@@ -27,7 +27,7 @@
     "title": "Exhale",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 17,
-    "status": "rendered"
+    "status": "archived"
   },
   {
     "id": "inhale-again",
@@ -37,7 +37,7 @@
     "title": "Inhale again",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 18,
-    "status": "rendered"
+    "status": "archived"
   },
   {
     "id": "exhale-again",
@@ -47,7 +47,7 @@
     "title": "Exhale again",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 15,
-    "status": "rendered"
+    "status": "archived"
   },
   {
     "id": "eyes-heavy",
@@ -57,7 +57,7 @@
     "title": "Eyes heavy",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 28,
-    "status": "rendered"
+    "status": "archived"
   },
   {
     "id": "doing-great",
@@ -67,7 +67,7 @@
     "title": "Doing great",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 20,
-    "status": "rendered"
+    "status": "archived"
   },
   {
     "id": "last-one",
@@ -77,7 +77,7 @@
     "title": "Last one",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 21,
-    "status": "rendered"
+    "status": "archived"
   },
   {
     "id": "sleep-now",
@@ -87,7 +87,7 @@
     "title": "Sleep now",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 23,
-    "status": "rendered"
+    "status": "archived"
   },
   {
     "id": "bedtime-01",
@@ -97,7 +97,8 @@
     "title": "Bedtime 1",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 33,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "bedtime-02",
@@ -107,7 +108,8 @@
     "title": "Bedtime 2",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 42,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "bedtime-03",
@@ -117,7 +119,8 @@
     "title": "Bedtime 3",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 42,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "bedtime-04",
@@ -127,7 +130,8 @@
     "title": "Bedtime 4",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 46,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "bedtime-05",
@@ -137,7 +141,8 @@
     "title": "Bedtime 5",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 44,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "bedtime-06",
@@ -147,7 +152,8 @@
     "title": "Bedtime 6",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 43,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "bedtime-07",
@@ -157,7 +163,8 @@
     "title": "Bedtime 7",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 42,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "bedtime-08",
@@ -167,7 +174,8 @@
     "title": "Bedtime 8",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 47,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "bedtime-09",
@@ -177,7 +185,8 @@
     "title": "Bedtime 9",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 41,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "bedtime-10",
@@ -187,7 +196,8 @@
     "title": "Bedtime 10",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 42,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "bedtime-11",
@@ -197,7 +207,8 @@
     "title": "Bedtime 11",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 31,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "bedtime-12",
@@ -207,7 +218,8 @@
     "title": "Bedtime 12",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 44,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "guided-breathing-meditation",
@@ -217,7 +229,8 @@
     "title": "Guided Breathing Meditation",
     "textFile": "scripts/guided-breathing-meditation.txt",
     "characterEstimate": 1961,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "relaxation-wind-down",
@@ -227,7 +240,8 @@
     "title": "Relaxation Wind-Down",
     "textFile": "scripts/relaxation-wind-down.txt",
     "characterEstimate": 1706,
-    "status": "rendered"
+    "status": "rendered",
+    "voice": "Willow (ElevenLabs library voice, Sleep and Meditation, voice_id 82LXuLkvkwPWqokoMRFf)"
   },
   {
     "id": "story-01",
