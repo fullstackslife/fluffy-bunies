@@ -13,100 +13,100 @@
   // Soft bedtime fur colors for spawned bunnies.
   const BUNNY_COLORS = [
     {
-      name: "lavender",
-      fur: "#f2e4f4",
-      soft: "#f7eef8",
-      ear: "#f0b8c4",
-      belly: "#ffe8ef",
-      cheek: "#f0b8c4",
-      foot: "#e6d0ea",
-      nose: "#d9899a",
-      smile: "#c48b8b",
-      tail: "#fff8f2"
+      name: "white",
+      fur: "#f4f1ec",
+      soft: "#faf8f5",
+      ear: "#e8c4c0",
+      belly: "#ffffff",
+      cheek: "#edd4d0",
+      foot: "#ebe6df",
+      nose: "#d4a09a",
+      smile: "#c49890",
+      tail: "#ffffff"
     },
     {
       name: "cream",
-      fur: "#f5ecd8",
-      soft: "#faf6ea",
-      ear: "#f0c9a8",
-      belly: "#fff4e6",
-      cheek: "#f0c9a8",
+      fur: "#efe2c8",
+      soft: "#f7efdc",
+      ear: "#e0b89a",
+      belly: "#faf3e4",
+      cheek: "#e8c4a8",
       foot: "#e6d8c0",
-      nose: "#d4a078",
-      smile: "#c49878",
-      tail: "#fffaf0"
+      nose: "#c89878",
+      smile: "#b88870",
+      tail: "#fff8ee"
     },
     {
-      name: "peach",
-      fur: "#f8d9d0",
-      soft: "#fceee9",
-      ear: "#e8a090",
-      belly: "#ffe8e0",
-      cheek: "#e8a090",
-      foot: "#e8c0b4",
-      nose: "#d9899a",
-      smile: "#c48b8b",
-      tail: "#fff6f0"
+      name: "fawn",
+      fur: "#e2c4a0",
+      soft: "#eed9bc",
+      ear: "#d4a888",
+      belly: "#f2e4cc",
+      cheek: "#dcb898",
+      foot: "#d4b898",
+      nose: "#b88868",
+      smile: "#a87858",
+      tail: "#f8f0e4"
     },
     {
-      name: "mint",
-      fur: "#d8eee6",
-      soft: "#eaf6f1",
-      ear: "#a8d4c4",
-      belly: "#e8f8f0",
-      cheek: "#b8dcc8",
-      foot: "#b8d8cc",
-      nose: "#8fb8a8",
-      smile: "#7aa898",
-      tail: "#f4fffa"
+      name: "ginger",
+      fur: "#d9a878",
+      soft: "#e8c49a",
+      ear: "#c88860",
+      belly: "#f0d8b4",
+      cheek: "#d4a078",
+      foot: "#c89870",
+      nose: "#a87050",
+      smile: "#986048",
+      tail: "#f5ebe0"
     },
     {
-      name: "sky",
-      fur: "#d9e8f5",
-      soft: "#ebf3fa",
-      ear: "#a8c4e0",
-      belly: "#e8f2fc",
-      cheek: "#b0cce8",
-      foot: "#b8c8dc",
-      nose: "#8aa0c0",
-      smile: "#7a90b0",
-      tail: "#f5faff"
-    },
-    {
-      name: "butter",
-      fur: "#f3ebc8",
-      soft: "#faf6e0",
-      ear: "#e0c878",
-      belly: "#fff8d8",
-      cheek: "#e8d090",
-      foot: "#ddd4a8",
-      nose: "#c8a868",
-      smile: "#b89858",
-      tail: "#fffcef"
-    },
-    {
-      name: "mist",
-      fur: "#e4e2ea",
-      soft: "#f0eef4",
-      ear: "#c8c0d0",
-      belly: "#f4f2f8",
-      cheek: "#d0c8d8",
-      foot: "#c8c0d4",
-      nose: "#a898b0",
-      smile: "#9888a0",
-      tail: "#faf9fc"
+      name: "chestnut",
+      fur: "#c49870",
+      soft: "#d4b090",
+      ear: "#b07858",
+      belly: "#e4c8a8",
+      cheek: "#c09070",
+      foot: "#b88868",
+      nose: "#986048",
+      smile: "#885038",
+      tail: "#f0e4d4"
     },
     {
       name: "cocoa",
-      fur: "#e8d5c4",
-      soft: "#f2e8dc",
-      ear: "#c4a088",
-      belly: "#f5ebe0",
-      cheek: "#d4b09a",
-      foot: "#d0bca8",
-      nose: "#b88870",
-      smile: "#a87860",
-      tail: "#fff8f2"
+      fur: "#a88870",
+      soft: "#c0a088",
+      ear: "#947058",
+      belly: "#d8c0a8",
+      cheek: "#b09078",
+      foot: "#9a7860",
+      nose: "#806048",
+      smile: "#705038",
+      tail: "#efe4d8"
+    },
+    {
+      name: "gray",
+      fur: "#c8c4c0",
+      soft: "#dcd8d4",
+      ear: "#b0a8a4",
+      belly: "#ebe8e4",
+      cheek: "#c4bab4",
+      foot: "#b8b0a8",
+      nose: "#908880",
+      smile: "#807870",
+      tail: "#f4f2f0"
+    },
+    {
+      name: "charcoal",
+      fur: "#8a8682",
+      soft: "#a09c98",
+      ear: "#787470",
+      belly: "#c8c4c0",
+      cheek: "#9a9490",
+      foot: "#7a7672",
+      nose: "#6a6460",
+      smile: "#5a5450",
+      tail: "#e8e4e0"
     }
   ];
 
@@ -1977,7 +1977,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v21-sitting-bunnies";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v24-sleepy-natural";
     var reloading = false;
 
     function fluffyReloadOnce() {
