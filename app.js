@@ -1474,7 +1474,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v11-audio";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v12-domain";
     var reloading = false;
 
     function fluffyReloadOnce() {

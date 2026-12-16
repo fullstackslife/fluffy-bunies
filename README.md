@@ -44,4 +44,4 @@ Then visit `http://localhost:8080`.
 
 ## Deploy
 
-This site is published with GitHub Pages from the `main` branch, site root.
+Live at [https://fluffybunnies.site/](https://fluffybunnies.site/). Published with GitHub Pages from the `main` branch, site root. Fallback GitHub Pages address: https://fullstackslife.github.io/fluffy-bunies/
