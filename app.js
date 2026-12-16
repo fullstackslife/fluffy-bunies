@@ -37,44 +37,54 @@
   }
 
   /**
-   * Sleepy exit: bunny stays a bunny, eyes close, soft nod, drifts up and fades.
-   * Then a tiny star twinkle appears where it was. Never turns into a cloud.
+   * Sleepy exit: bunny stays a bunny the whole time.
+   * Eyes close and a soft nod, then a sharp drift up and fade.
+   * A tiny star twinkle replaces it. Never a cloud, never a blur morph.
    */
   function dismissBunny(el, options) {
-    if (!el || !el.isConnected || el.classList.contains("leaving")) return;
+    if (!el || !el.isConnected || el.classList.contains("leaving") || el.classList.contains("sleepy")) {
+      return;
+    }
 
     const opts = options || {};
     const parent = el.parentElement;
     const left = el.style.left || "50%";
     const top = el.style.top || "50%";
     const driftX = (Math.random() < 0.5 ? -1 : 1) * rand(12, 28);
-    const driftMs = prefersReducedMotion() ? 450 : rand(2000, 3000);
+    const nodMs = prefersReducedMotion() ? 120 : 900;
+    const driftMs = prefersReducedMotion() ? 400 : rand(2200, 3000);
 
     el.style.setProperty("--drift-x", driftX + "px");
-    el.classList.add("sleepy", "leaving");
+    el.style.filter = "none";
+    el.classList.add("sleepy");
     if (opts.ariaLabel) el.setAttribute("aria-label", opts.ariaLabel);
 
     window.setTimeout(function () {
-      if (parent && parent.isConnected) {
-        const star = document.createElement("span");
-        star.className = "bunny-star-twinkle";
-        star.setAttribute("aria-hidden", "true");
-        star.style.left = left;
-        star.style.top = top;
-        parent.appendChild(star);
-        requestAnimationFrame(function () {
-          star.classList.add("show");
-        });
-        window.setTimeout(function () {
-          star.classList.remove("show");
+      if (!el.isConnected) return;
+      el.classList.add("leaving");
+
+      window.setTimeout(function () {
+        if (parent && parent.isConnected) {
+          const star = document.createElement("span");
+          star.className = "bunny-star-twinkle";
+          star.setAttribute("aria-hidden", "true");
+          star.style.left = left;
+          star.style.top = top;
+          parent.appendChild(star);
+          requestAnimationFrame(function () {
+            star.classList.add("show");
+          });
           window.setTimeout(function () {
-            star.remove();
-          }, 1000);
-        }, 120);
-      }
-      el.remove();
-      if (typeof opts.onDone === "function") opts.onDone();
-    }, driftMs);
+            star.classList.remove("show");
+            window.setTimeout(function () {
+              star.remove();
+            }, 1000);
+          }, 140);
+        }
+        el.remove();
+        if (typeof opts.onDone === "function") opts.onDone();
+      }, driftMs);
+    }, nodMs);
   }
 
   function formatMmSs(totalSeconds) {

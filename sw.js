@@ -1,5 +1,5 @@
 /* Don't Think About Fluffy Bunnies - offline cache for GitHub Pages */
-const CACHE_NAME = "fluffy-bunnies-v2";
+const CACHE_NAME = "fluffy-bunnies-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -38,23 +38,23 @@ self.addEventListener("activate", function (event) {
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
 
+  // Network first so updates show up; cache is the offline fallback.
   event.respondWith(
-    caches.match(event.request).then(function (cached) {
-      if (cached) return cached;
-      return fetch(event.request).then(function (response) {
-        if (!response || response.status !== 200 || response.type === "opaque") {
-          return response;
-        }
+    fetch(event.request).then(function (response) {
+      if (response && response.status === 200 && response.type !== "opaque") {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(function (cache) {
           cache.put(event.request, copy);
         });
-        return response;
-      }).catch(function () {
+      }
+      return response;
+    }).catch(function () {
+      return caches.match(event.request).then(function (cached) {
+        if (cached) return cached;
         if (event.request.mode === "navigate") {
           return caches.match("./index.html");
         }
-        return caches.match(event.request);
+        return undefined;
       });
     })
   );
