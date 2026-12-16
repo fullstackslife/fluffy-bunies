@@ -3,7 +3,7 @@
    Cache-first for audio files that exist.
    Only caches audio URLs that respond OK at install time. */
 
-const CACHE = "fluffy-bunnies-v12-domain";
+const CACHE = "fluffy-bunnies-v13-nosound";
 
 const CORE_ASSETS = [
   "./",

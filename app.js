@@ -289,6 +289,7 @@
   }
 
   function startRoutineNoise(kind) {
+    if (kind === "none") return;
     const ctx = ensureAudio();
     if (!ctx || !routineGain) return;
     const sound = kind === "rain" || kind === "wind" ? kind : "brown";
@@ -505,6 +506,7 @@
   }
 
   function playBedtimeClipAtIndex(index) {
+    if (isRoutineNoSound()) return;
     if (!bedtimeVoiceEnabled || !bedtimeClips.length) return;
     if (index < 0 || index >= bedtimeClips.length) return;
     playSpokenClip(bedtimeClips[index].url, bedtimeVoiceGain);
@@ -625,7 +627,11 @@
   const FINAL_FADE_MS = 2 * 60 * 1000;
   const HOLD_EXIT_MS = 2000;
   const ROUTINE_LENGTHS = [10, 15, 20];
-  const ROUTINE_SOUNDS = ["brown", "rain", "wind"];
+  const ROUTINE_SOUNDS = ["brown", "rain", "wind", "none"];
+
+  function isRoutineNoSound() {
+    return routine.sound === "none";
+  }
 
   const ROUTINE_LINES = [
     "Don't think about fluffy bunnies.",
@@ -714,6 +720,10 @@
 
   function parseRoutineSound(raw) {
     return ROUTINE_SOUNDS.indexOf(raw) >= 0 ? raw : "brown";
+  }
+
+  function parseNoiseSound(raw) {
+    return raw === "rain" || raw === "wind" || raw === "brown" ? raw : "brown";
   }
 
   function setSelectedChoice(selector, attr, value) {
@@ -1013,8 +1023,10 @@
     routinePhaseSky.hidden = true;
     routinePhaseBreathe.hidden = false;
 
-    await resumeAudio();
-    startRoutineNoise(routine.sound);
+    if (!isRoutineNoSound()) {
+      await resumeAudio();
+      startRoutineNoise(routine.sound);
+    }
     const locked = await requestWakeLock();
     if (!locked) showWakeTipOnce();
 
@@ -1305,7 +1317,7 @@
   // Sounds
   // ---------------------------------------------------------------------------
 
-  const savedSoundKind = parseRoutineSound(readStorage(STORAGE.soundKind, "brown"));
+  const savedSoundKind = parseNoiseSound(readStorage(STORAGE.soundKind, "brown"));
   const savedSoundVolume = clamp(Number(readStorage(STORAGE.soundVolume, "35")) / 100, 0, 1);
   soundVolumes[savedSoundKind] = savedSoundVolume;
 
@@ -1474,7 +1486,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v12-domain";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v13-nosound";
     var reloading = false;
 
     function fluffyReloadOnce() {
