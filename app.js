@@ -313,27 +313,43 @@
   let breathingClips = [];
   let bedtimeClips = [];
   let storyEntries = [];
-  let guidedClipIndex = 0;
   let guidedVoiceOff = false;
-  let guidedMode = false;
+  let breathVoiceSession = null;
   let bedtimeVoiceEnabled = false;
   let bedtimeVoiceGain = 1;
   let activeSpoken = null;
   let activeStoryId = null;
   let storyProgressRaf = null;
+  let meditationEntries = [];
+  let activeMeditationId = null;
+  let meditationProgressRaf = null;
 
   function audioPath(folder, filename) {
     return "audio/" + folder + "/" + filename;
   }
 
-  function clipPhaseForFilename(filename) {
-    const name = String(filename || "").toLowerCase();
-    if (name.indexOf("inhale") === 0 || name.indexOf("last-one") === 0) return "inhale";
-    if (name.indexOf("hold") === 0 || name.indexOf("eyes-heavy") === 0 || name.indexOf("doing-great") === 0) {
-      return "hold";
+  function resetBreathVoiceSession() {
+    breathVoiceSession = {
+      inhaleCount: 0,
+      exhaleCount: 0,
+      cycle: 0,
+      playedEyesHeavy: false,
+      playedDoingGreat: false,
+      lastExtraCycle: -99
+    };
+  }
+
+  function getBreathClipById(id) {
+    for (let i = 0; i < breathingClips.length; i++) {
+      if (breathingClips[i].id === id) return breathingClips[i];
     }
-    if (name.indexOf("exhale") === 0 || name.indexOf("sleep-now") === 0) return "exhale";
-    return "hold";
+    return null;
+  }
+
+  function playBreathClipById(id) {
+    const clip = getBreathClipById(id);
+    if (!clip || !clip.url) return;
+    playSpokenClip(clip.url, 1);
   }
 
   function probeAudioFile(url) {
@@ -407,9 +423,29 @@
     });
   }
 
+  function stopMeditationPlayback() {
+    if (meditationProgressRaf) {
+      cancelAnimationFrame(meditationProgressRaf);
+      meditationProgressRaf = null;
+    }
+    document.querySelectorAll("[data-meditation-audio]").forEach(function (audioEl) {
+      try {
+        audioEl.pause();
+      } catch (_) {
+        /* ignore */
+      }
+      const btn = document.querySelector(
+        '[data-meditation-toggle="' + audioEl.getAttribute("data-meditation-audio") + '"]'
+      );
+      if (btn) btn.textContent = "Play";
+    });
+    activeMeditationId = null;
+  }
+
   function stopAllSpoken() {
     stopSpokenClip();
     stopStoryPlayback();
+    stopMeditationPlayback();
   }
 
   function loadAudioManifest() {
@@ -429,9 +465,12 @@
         const stories = audioManifest.filter(function (item) {
           return item && item.section === "stories";
         });
+        const meditations = audioManifest.filter(function (item) {
+          return item && item.section === "meditation";
+        });
 
         return Promise.all(
-          breathing.concat(bedtime).concat(stories).map(function (item) {
+          breathing.concat(bedtime).concat(stories).concat(meditations).map(function (item) {
             const url = audioPath(item.folder, item.filename);
             return probeAudioFile(url).then(function (ok) {
               return { item: item, url: url, ok: ok };
@@ -446,8 +485,7 @@
               return {
                 id: r.item.id,
                 filename: r.item.filename,
-                url: r.url,
-                phase: clipPhaseForFilename(r.item.filename)
+                url: r.url
               };
             });
           bedtimeClips = results
@@ -475,10 +513,23 @@
                 title: r.item.title
               };
             });
+          meditationEntries = results
+            .filter(function (r) {
+              return r.ok && r.item.section === "meditation";
+            })
+            .map(function (r) {
+              return {
+                id: r.item.id,
+                filename: r.item.filename,
+                url: r.url,
+                title: r.item.title
+              };
+            });
           return {
             breathingCount: breathingClips.length,
             bedtimeCount: bedtimeClips.length,
-            storyCount: storyEntries.length
+            storyCount: storyEntries.length,
+            meditationCount: meditationEntries.length
           };
         });
       })
@@ -487,21 +538,67 @@
         breathingClips = [];
         bedtimeClips = [];
         storyEntries = [];
+        meditationEntries = [];
         bedtimeVoiceEnabled = false;
-        return { breathingCount: 0, bedtimeCount: 0, storyCount: 0 };
+        return { breathingCount: 0, bedtimeCount: 0, storyCount: 0, meditationCount: 0 };
       });
   }
 
-  function playGuidedClipForPhase(phaseName) {
-    if (!guidedMode || guidedVoiceOff || !breathingClips.length) return;
-    let safety = breathingClips.length;
-    while (safety--) {
-      const clip = breathingClips[guidedClipIndex % breathingClips.length];
-      guidedClipIndex = (guidedClipIndex + 1) % breathingClips.length;
-      if (clip.phase === phaseName) {
-        playSpokenClip(clip.url, 1);
+  function playBreathingClipForPhase(phaseName, meta) {
+    if (!breathingClips.length) return;
+    if (!breathVoiceSession) resetBreathVoiceSession();
+    const session = breathVoiceSession;
+    const info = meta || {};
+    const remainingMs = info.endAt ? Math.max(0, info.endAt - Date.now()) : null;
+    const isFinal =
+      remainingMs != null && remainingMs > 0 && remainingMs <= 14 * 1000;
+
+    if (phaseName === "inhale") {
+      if (isFinal) {
+        playBreathClipById("last-one");
+      } else if (session.inhaleCount === 0) {
+        playBreathClipById("inhale");
+      } else {
+        playBreathClipById("inhale-again");
+      }
+      session.inhaleCount += 1;
+      return;
+    }
+
+    if (phaseName === "hold") {
+      const cycle = info.cycles != null ? info.cycles : session.cycle;
+      const canExtra = cycle - session.lastExtraCycle >= 2;
+      if (!session.playedEyesHeavy && cycle >= 2 && canExtra) {
+        playBreathClipById("eyes-heavy");
+        session.playedEyesHeavy = true;
+        session.lastExtraCycle = cycle;
         return;
       }
+      if (
+        session.playedEyesHeavy &&
+        !session.playedDoingGreat &&
+        cycle >= 5 &&
+        canExtra
+      ) {
+        playBreathClipById("doing-great");
+        session.playedDoingGreat = true;
+        session.lastExtraCycle = cycle;
+        return;
+      }
+      playBreathClipById("hold");
+      return;
+    }
+
+    if (phaseName === "exhale") {
+      if (isFinal) {
+        playBreathClipById("sleep-now");
+      } else if (session.exhaleCount === 0) {
+        playBreathClipById("exhale");
+      } else {
+        playBreathClipById("exhale-again");
+      }
+      session.exhaleCount += 1;
+      session.cycle = (info.cycles != null ? info.cycles : session.cycle) + 1;
     }
   }
 
@@ -556,7 +653,11 @@
 
     function notifyPhase(phase) {
       if (typeof opts.onPhaseStart === "function") {
-        opts.onPhaseStart(phase.name.toLowerCase(), state.cycles);
+        opts.onPhaseStart(phase.name.toLowerCase(), {
+          cycles: state.cycles,
+          endAt: state.endAt || 0,
+          phaseIndex: state.phaseIndex
+        });
       }
     }
 
@@ -694,14 +795,12 @@
     document.getElementById("breathe-count"),
     document.getElementById("breathe-peek"),
     {
-      onPhaseStart: function (phaseName) {
-        if (guidedMode) playGuidedClipForPhase(phaseName);
+      onPhaseStart: function (phaseName, meta) {
+        if (guidedVoiceOff) return;
+        playBreathingClipForPhase(phaseName, meta);
       },
       onStop: function () {
-        if (guidedMode) {
-          guidedMode = false;
-          stopSpokenClip();
-        }
+        stopSpokenClip();
       }
     }
   );
@@ -710,7 +809,16 @@
     document.getElementById("routine-breathe-circle"),
     document.getElementById("routine-breathe-phase"),
     document.getElementById("routine-breathe-count"),
-    null
+    null,
+    {
+      onPhaseStart: function (phaseName, meta) {
+        if (isRoutineNoSound()) return;
+        playBreathingClipForPhase(phaseName, meta);
+      },
+      onStop: function () {
+        stopSpokenClip();
+      }
+    }
   );
 
   function parseRoutineMinutes(raw) {
@@ -896,12 +1004,12 @@
       stopSpokenClip();
       return;
     }
-    const lineIndex = routine.lineIndex % ROUTINE_LINES.length;
-    const text = ROUTINE_LINES[lineIndex];
+    const clipIndex = routine.lineIndex;
+    const text = ROUTINE_LINES[clipIndex % ROUTINE_LINES.length];
     routine.lineIndex += 1;
     routineLine.textContent = text;
     routineLine.classList.add("visible");
-    playBedtimeClipAtIndex(lineIndex);
+    playBedtimeClipAtIndex(clipIndex);
     const hold = prefersReducedMotion() ? 5000 : 14000;
     const gap = prefersReducedMotion() ? 1200 : 4500;
     routine.lineTimer = window.setTimeout(function () {
@@ -988,8 +1096,8 @@
     if (routine.active) return;
 
     pageBreather.stop();
-    guidedMode = false;
     stopAllSounds();
+    stopMeditationPlayback();
     stopStoryPlayback();
 
     routine.active = true;
@@ -1026,11 +1134,12 @@
     if (!isRoutineNoSound()) {
       await resumeAudio();
       startRoutineNoise(routine.sound);
+      resetBreathVoiceSession();
     }
     const locked = await requestWakeLock();
     if (!locked) showWakeTipOnce();
 
-    routineBreather.start();
+    routineBreather.start({ durationMs: BREATHE_PHASE_MS });
     routine.raf = requestAnimationFrame(tickRoutine);
   }
 
@@ -1186,27 +1295,33 @@
   const btnGuidedBreathe = document.getElementById("btn-guided-breathe");
   const voiceToggleWrap = document.getElementById("voice-toggle-wrap");
   const voiceOffToggle = document.getElementById("voice-off-toggle");
+  const meditationArea = document.getElementById("meditation-area");
+  const meditationList = document.getElementById("meditation-list");
+
+  async function startPageBreathSession(durationMs) {
+    stopMeditationPlayback();
+    stopStoryPlayback();
+    stopStandaloneSound();
+    stopSpokenClip();
+    guidedVoiceOff = !!(voiceOffToggle && voiceOffToggle.checked);
+    resetBreathVoiceSession();
+    if (!guidedVoiceOff && breathingClips.length) {
+      await resumeAudio();
+    }
+    pageBreather.start(durationMs ? { durationMs: durationMs } : {});
+  }
 
   document.getElementById("btn-breathe-start").addEventListener("click", function () {
-    guidedMode = false;
-    stopSpokenClip();
-    pageBreather.start();
+    startPageBreathSession(0);
   });
   document.getElementById("btn-breathe-stop").addEventListener("click", function () {
-    guidedMode = false;
-    stopSpokenClip();
     pageBreather.stop();
+    stopSpokenClip();
   });
 
   if (btnGuidedBreathe) {
-    btnGuidedBreathe.addEventListener("click", async function () {
-      stopStoryPlayback();
-      stopStandaloneSound();
-      await resumeAudio();
-      guidedMode = true;
-      guidedClipIndex = 0;
-      guidedVoiceOff = !!(voiceOffToggle && voiceOffToggle.checked);
-      pageBreather.start({ durationMs: 3 * 60 * 1000 });
+    btnGuidedBreathe.addEventListener("click", function () {
+      startPageBreathSession(3 * 60 * 1000);
     });
   }
 
@@ -1214,6 +1329,126 @@
     voiceOffToggle.addEventListener("change", function () {
       guidedVoiceOff = !!voiceOffToggle.checked;
       if (guidedVoiceOff) stopSpokenClip();
+    });
+  }
+
+  function updateMeditationProgress(audioEl, fillEl) {
+    if (!audioEl || !fillEl) return;
+    function tick() {
+      if (audioEl.paused || audioEl.ended) {
+        meditationProgressRaf = null;
+        if (audioEl.ended) fillEl.style.width = "100%";
+        return;
+      }
+      const dur = audioEl.duration;
+      if (dur && isFinite(dur) && dur > 0) {
+        fillEl.style.width = clamp((audioEl.currentTime / dur) * 100, 0, 100) + "%";
+      }
+      meditationProgressRaf = requestAnimationFrame(tick);
+    }
+    if (meditationProgressRaf) cancelAnimationFrame(meditationProgressRaf);
+    meditationProgressRaf = requestAnimationFrame(tick);
+  }
+
+  function renderMeditations() {
+    if (!meditationList || !meditationArea) return;
+    meditationList.innerHTML = "";
+    if (!meditationEntries.length) {
+      meditationArea.hidden = true;
+      return;
+    }
+    meditationArea.hidden = false;
+
+    meditationEntries.forEach(function (item) {
+      const row = document.createElement("div");
+      row.className = "meditation-item";
+
+      const titleBtn = document.createElement("button");
+      titleBtn.type = "button";
+      titleBtn.className = "btn-meditation";
+      titleBtn.textContent = item.title;
+      titleBtn.setAttribute("aria-label", "Play " + item.title);
+
+      const controls = document.createElement("div");
+      controls.className = "meditation-controls";
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.type = "button";
+      toggleBtn.className = "btn btn-small";
+      toggleBtn.setAttribute("data-meditation-toggle", item.id);
+      toggleBtn.setAttribute("aria-label", "Play or pause " + item.title);
+      toggleBtn.textContent = "Play";
+
+      const progressWrap = document.createElement("div");
+      progressWrap.className = "story-progress meditation-progress";
+      progressWrap.setAttribute("aria-hidden", "true");
+      const progressFill = document.createElement("div");
+      progressFill.className = "story-progress-fill";
+      progressFill.setAttribute("data-meditation-progress", item.id);
+      progressWrap.appendChild(progressFill);
+
+      const audioEl = document.createElement("audio");
+      audioEl.setAttribute("data-meditation-audio", item.id);
+      audioEl.preload = "none";
+      audioEl.src = item.url;
+      audioEl.volume = SPOKEN_VOLUME_CAP;
+
+      async function playThis() {
+        pageBreather.stop();
+        stopSpokenClip();
+        stopStoryPlayback();
+        stopStandaloneSound();
+        stopMeditationPlayback();
+        await resumeAudio();
+        activeMeditationId = item.id;
+        try {
+          audioEl.currentTime = 0;
+        } catch (_) {
+          /* ignore */
+        }
+        const playPromise = audioEl.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(function () {
+            activeMeditationId = null;
+            toggleBtn.textContent = "Play";
+          });
+        }
+        toggleBtn.textContent = "Pause";
+        updateMeditationProgress(audioEl, progressFill);
+      }
+
+      function pauseThis() {
+        try {
+          audioEl.pause();
+        } catch (_) {
+          /* ignore */
+        }
+        toggleBtn.textContent = "Play";
+        if (activeMeditationId === item.id) activeMeditationId = null;
+      }
+
+      titleBtn.addEventListener("click", function () {
+        if (activeMeditationId === item.id && !audioEl.paused) pauseThis();
+        else playThis();
+      });
+
+      toggleBtn.addEventListener("click", function () {
+        if (!audioEl.paused && activeMeditationId === item.id) pauseThis();
+        else playThis();
+      });
+
+      audioEl.addEventListener("ended", function () {
+        toggleBtn.textContent = "Play";
+        progressFill.style.width = "100%";
+        if (activeMeditationId === item.id) activeMeditationId = null;
+      });
+
+      controls.appendChild(toggleBtn);
+      row.appendChild(titleBtn);
+      row.appendChild(controls);
+      row.appendChild(progressWrap);
+      row.appendChild(audioEl);
+      meditationList.appendChild(row);
     });
   }
 
@@ -1486,7 +1721,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v13-nosound";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v14-full-audio";
     var reloading = false;
 
     function fluffyReloadOnce() {
@@ -1519,6 +1754,7 @@
 
   loadAudioManifest().then(function () {
     revealGuidedBreathingUi();
+    renderMeditations();
     renderStories();
   });
 })();

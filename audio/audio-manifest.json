@@ -7,7 +7,7 @@
     "title": "Inhale",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 26,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "hold",
@@ -17,7 +17,7 @@
     "title": "Hold",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 21,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "exhale",
@@ -27,7 +27,7 @@
     "title": "Exhale",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 17,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "inhale-again",
@@ -37,7 +37,7 @@
     "title": "Inhale again",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 18,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "exhale-again",
@@ -47,7 +47,7 @@
     "title": "Exhale again",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 15,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "eyes-heavy",
@@ -57,7 +57,7 @@
     "title": "Eyes heavy",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 28,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "doing-great",
@@ -67,7 +67,7 @@
     "title": "Doing great",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 20,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "last-one",
@@ -77,7 +77,7 @@
     "title": "Last one",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 21,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "sleep-now",
@@ -87,7 +87,7 @@
     "title": "Sleep now",
     "textFile": "scripts/breathing-clips.txt",
     "characterEstimate": 23,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-01",
@@ -97,7 +97,7 @@
     "title": "Bedtime 1",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 33,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-02",
@@ -107,7 +107,7 @@
     "title": "Bedtime 2",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 42,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-03",
@@ -117,7 +117,7 @@
     "title": "Bedtime 3",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 42,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-04",
@@ -127,7 +127,7 @@
     "title": "Bedtime 4",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 46,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-05",
@@ -137,7 +137,7 @@
     "title": "Bedtime 5",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 44,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-06",
@@ -147,7 +147,7 @@
     "title": "Bedtime 6",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 43,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-07",
@@ -157,7 +157,7 @@
     "title": "Bedtime 7",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 42,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-08",
@@ -167,7 +167,7 @@
     "title": "Bedtime 8",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 47,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-09",
@@ -177,7 +177,7 @@
     "title": "Bedtime 9",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 41,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-10",
@@ -187,7 +187,7 @@
     "title": "Bedtime 10",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 42,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-11",
@@ -197,7 +197,7 @@
     "title": "Bedtime 11",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 31,
-    "status": "planned"
+    "status": "rendered"
   },
   {
     "id": "bedtime-12",
@@ -207,7 +207,27 @@
     "title": "Bedtime 12",
     "textFile": "scripts/bedtime-lines.txt",
     "characterEstimate": 44,
-    "status": "planned"
+    "status": "rendered"
+  },
+  {
+    "id": "guided-breathing-meditation",
+    "section": "meditation",
+    "filename": "guided-breathing-meditation.mp3",
+    "folder": "meditation",
+    "title": "Guided Breathing Meditation",
+    "textFile": "scripts/guided-breathing-meditation.txt",
+    "characterEstimate": 1961,
+    "status": "rendered"
+  },
+  {
+    "id": "relaxation-wind-down",
+    "section": "meditation",
+    "filename": "relaxation-wind-down.mp3",
+    "folder": "meditation",
+    "title": "Relaxation Wind-Down",
+    "textFile": "scripts/relaxation-wind-down.txt",
+    "characterEstimate": 1706,
+    "status": "rendered"
   },
   {
     "id": "story-01",

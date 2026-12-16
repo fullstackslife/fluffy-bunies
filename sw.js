@@ -1,9 +1,10 @@
 /* Don't Think About Fluffy Bunnies service worker
    Network-first for HTML, CSS, and JS.
-   Cache-first for audio files that exist.
-   Only caches audio URLs that respond OK at install time. */
+   Cache-first for audio files.
+   Precache breathing and bedtime clips only.
+   Meditation MP3s are cached at runtime on first play. */
 
-const CACHE = "fluffy-bunnies-v13-nosound";
+const CACHE = "fluffy-bunnies-v14-full-audio";
 
 const CORE_ASSETS = [
   "./",
@@ -15,7 +16,7 @@ const CORE_ASSETS = [
   "./audio/audio-manifest.json",
 ];
 
-const AUDIO_CANDIDATES = [
+const AUDIO_PRECACHE = [
   "./audio/breathing/inhale.mp3",
   "./audio/breathing/hold.mp3",
   "./audio/breathing/exhale.mp3",
@@ -37,11 +38,6 @@ const AUDIO_CANDIDATES = [
   "./audio/bedtime/bedtime-10.mp3",
   "./audio/bedtime/bedtime-11.mp3",
   "./audio/bedtime/bedtime-12.mp3",
-  "./audio/stories/story-01-the-bunny-who-was-not-being-thought-about.mp3",
-  "./audio/stories/story-02-the-long-yawn.mp3",
-  "./audio/stories/story-03-the-quiet-burrow.mp3",
-  "./audio/stories/story-04-counting-breaths-not-bunnies.mp3",
-  "./audio/stories/story-05-goodnight-fluffy-bunnies.mp3",
 ];
 
 function isAudioRequest(url) {
@@ -80,7 +76,7 @@ self.addEventListener("install", (event) => {
     (async () => {
       const cache = await caches.open(CACHE);
       await cache.addAll(CORE_ASSETS);
-      await cacheExisting(cache, AUDIO_CANDIDATES);
+      await cacheExisting(cache, AUDIO_PRECACHE);
       await self.skipWaiting();
     })()
   );

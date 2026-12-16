@@ -10,8 +10,13 @@ Allocation: **100,000** characters total for this repo, including re-renders.
 
 ## Spent so far
 
-- Samples and voice tests already spent: about **1,273**
-- Remaining: about **98,727**
+- Samples and voice tests: about **1,273**
+- Full set rendered **2026-12-16** in voice Sarah: **4,353** characters
+  - Breathing and bedtime clips: **686**
+  - Guided breathing meditation: **1,961**
+  - Relaxation wind-down: **1,706**
+- Project total: about **5,626** of **100,000**
+- Remaining: about **94,374**
 
 ## Render rule
 
