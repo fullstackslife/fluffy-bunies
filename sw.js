@@ -1,5 +1,5 @@
 /* Don't Think About Fluffy Bunnies - offline cache for GitHub Pages */
-const CACHE_NAME = "fluffy-bunnies-v3";
+const CACHE_NAME = "fluffy-bunnies-v4";
 const ASSETS = [
   "./",
   "./index.html",

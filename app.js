@@ -1279,14 +1279,33 @@
     }, 4000);
   }
 
+  function makeCloudSvg() {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 96 56");
+    svg.setAttribute("width", "84");
+    svg.setAttribute("height", "50");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    // Soft cartoon cloud: overlapping circles, blush and lilac night palette
+    svg.innerHTML =
+      '<ellipse cx="48" cy="38" rx="34" ry="14" fill="#efe6f6"/>' +
+      '<circle cx="28" cy="34" r="14" fill="#f7eef8"/>' +
+      '<circle cx="48" cy="26" r="17" fill="#ffe8ef"/>' +
+      '<circle cx="68" cy="33" r="15" fill="#f2e4f4"/>' +
+      '<circle cx="38" cy="32" r="11" fill="#dfd0ef" opacity="0.55"/>' +
+      '<ellipse cx="58" cy="36" rx="12" ry="9" fill="#f7eef8" opacity="0.7"/>';
+    return svg;
+  }
+
   function addCloud() {
     cloudCount += 1;
     cloudCounter.textContent = "Clouds: " + cloudCount;
 
     const puff = document.createElement("div");
     puff.className = "cloud-puff";
-    puff.style.left = rand(5, 75) + "%";
-    puff.style.top = rand(10, 60) + "%";
+    puff.style.left = rand(4, 70) + "%";
+    puff.style.top = rand(8, 55) + "%";
+    puff.appendChild(makeCloudSvg());
     cloudField.appendChild(puff);
     requestAnimationFrame(function () {
       puff.classList.add("visible");
