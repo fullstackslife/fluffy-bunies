@@ -1977,7 +1977,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v18-full-body-bunnies";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v19-plush-bunnies";
     var reloading = false;
 
     function fluffyReloadOnce() {

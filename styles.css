@@ -507,8 +507,8 @@ a {
 .patrol-bunny,
 .routine-bunny {
   position: absolute;
-  width: 5rem;
-  height: 6.5rem;
+  width: 5.4rem;
+  height: 7.1rem;
   padding: 0;
   border: none;
   background: transparent;
@@ -528,8 +528,8 @@ a {
 }
 
 .routine-bunny {
-  width: 4.25rem;
-  height: 5.5rem;
+  width: 4.6rem;
+  height: 6.05rem;
   pointer-events: none;
   transition: opacity 2.2s ease, transform 2.8s ease;
 }
@@ -539,8 +539,8 @@ a {
 }
 
 .routine-bunny.tiny-tap {
-  width: 2.7rem;
-  height: 3.5rem;
+  width: 2.95rem;
+  height: 3.9rem;
 }
 
 @keyframes patrolFloat {
@@ -622,8 +622,8 @@ a {
 }
 
 .bunny-svg.tiny {
-  width: 3rem;
-  height: 3.9rem;
+  width: 3.2rem;
+  height: 4.2rem;
 }
 
 .bunny-fluff-halo {
