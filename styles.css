@@ -576,9 +576,14 @@ a {
 .routine-bunny.sleepy .bunny-eye {
   transform-box: fill-box;
   transform-origin: center;
-  transform: scaleY(0.35);
-  opacity: 0.55;
-  transition: transform 0.85s ease, opacity 0.85s ease;
+  transform: scaleY(0.12);
+  transition: transform 0.85s ease;
+}
+
+.patrol-bunny.sleepy .bunny-shine,
+.routine-bunny.sleepy .bunny-shine {
+  opacity: 0;
+  transition: opacity 0.55s ease;
 }
 
 .patrol-bunny.sleepy .bunny-smile,

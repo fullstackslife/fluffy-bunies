@@ -1977,7 +1977,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v24-sleepy-natural";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v26-classic-faces";
     var reloading = false;
 
     function fluffyReloadOnce() {
