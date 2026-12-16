@@ -38,6 +38,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
+  overflow-x: hidden;
   font-family: var(--font);
   font-size: 1.05rem;
   line-height: 1.55;
@@ -53,6 +54,10 @@ body {
 body.bedtime-active {
   overflow: hidden;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 img,
@@ -143,6 +148,62 @@ a {
   text-align: center;
   color: var(--text-muted);
   font-size: 0.95rem;
+}
+
+/* Dim parent setup under Start Bedtime Mode */
+.bedtime-setup {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  opacity: 0.72;
+}
+
+.setup-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.setup-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(183, 166, 214, 0.55);
+  padding-left: 0.15rem;
+}
+
+.setup-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.setup-choice {
+  flex: 1 1 auto;
+  min-width: 4.75rem;
+  min-height: 2.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(154, 166, 184, 0.18);
+  border-radius: 1.1rem;
+  background: rgba(15, 23, 42, 0.45);
+  color: rgba(201, 210, 224, 0.7);
+  font: inherit;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: background 0.4s ease, border-color 0.4s ease, color 0.4s ease, opacity 0.4s ease;
+}
+
+.setup-choice.is-selected,
+.setup-choice[aria-pressed="true"] {
+  background: rgba(42, 36, 80, 0.7);
+  border-color: rgba(232, 160, 168, 0.28);
+  color: rgba(240, 217, 168, 0.9);
+}
+
+.setup-choice:focus-visible {
+  outline: 2px solid rgba(240, 217, 168, 0.55);
+  outline-offset: 2px;
 }
 
 /* ---- Nav ---- */
@@ -244,6 +305,13 @@ a {
 .btn:hover {
   background: rgba(48, 64, 94, 0.95);
   border-color: rgba(228, 211, 163, 0.28);
+}
+
+.btn.is-selected,
+.btn[aria-pressed="true"] {
+  border-color: rgba(232, 160, 168, 0.35);
+  background: rgba(58, 47, 92, 0.85);
+  color: var(--moon);
 }
 
 .btn-primary {
@@ -375,7 +443,7 @@ a {
 .sky-panel {
   position: relative;
   height: min(58vh, 26rem);
-  min-height: 16rem;
+  min-height: 18rem;
   border-radius: 1.6rem;
   overflow: hidden;
   background:
@@ -384,6 +452,7 @@ a {
   border: 1px solid rgba(232, 160, 168, 0.1);
   touch-action: manipulation;
   box-shadow: inset 0 -20px 40px rgba(8, 6, 20, 0.35);
+  contain: layout;
 }
 
 .stars,
@@ -452,19 +521,48 @@ a {
   50% { transform: translate(-50%, calc(-50% - 5px)) scale(1.02); }
 }
 
+/* Sleepy exit: stay a bunny, close eyes, soft nod, drift up and fade. No cloud morph. */
+.patrol-bunny.sleepy .bunny-svg,
+.bedtime-bunny.sleepy .bunny-svg {
+  animation: bunnySleepyNod 1.35s ease-in-out 1;
+  transform-origin: 50% 60%;
+}
+
+.patrol-bunny.sleepy .bunny-eye,
+.bedtime-bunny.sleepy .bunny-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleY(0.14);
+  transition: transform 1.1s ease;
+}
+
+.patrol-bunny.sleepy .bunny-shine,
+.bedtime-bunny.sleepy .bunny-shine {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.patrol-bunny.sleepy .bunny-smile,
+.bedtime-bunny.sleepy .bunny-smile {
+  opacity: 0.55;
+  transition: opacity 0.9s ease;
+}
+
+@keyframes bunnySleepyNod {
+  0% { transform: rotate(0deg) translateY(0); }
+  35% { transform: rotate(-7deg) translateY(2px); }
+  65% { transform: rotate(3deg) translateY(0); }
+  100% { transform: rotate(-2deg) translateY(1px); }
+}
+
 .patrol-bunny.leaving,
 .bedtime-bunny.leaving {
   opacity: 0;
-  transform: translate(-50%, calc(-50% - 4.5rem)) scale(1.08);
+  transform: translate(calc(-50% + var(--drift-x, 16px)), calc(-50% - 3.8rem)) scale(0.86);
   pointer-events: none;
-  transition: opacity 2s ease, transform 2.4s ease;
+  transition: opacity 2.6s ease, transform 2.8s ease;
   animation: none;
-}
-
-.patrol-bunny.as-cloud .bunny-svg,
-.bedtime-bunny.as-cloud .bunny-svg {
-  filter: blur(3px) brightness(1.2) saturate(0.7);
-  opacity: 0.45;
+  filter: none;
 }
 
 .bunny-svg {
@@ -477,9 +575,38 @@ a {
   height: 2.8rem;
 }
 
-/* Soft cloud shape drawn over leaving bunnies via CSS blob */
-.patrol-bunny.as-cloud::after,
-.bedtime-bunny.as-cloud::after,
+.bunny-eye,
+.bunny-shine,
+.bunny-smile {
+  transition: transform 0.8s ease, opacity 0.8s ease;
+}
+
+/* Tiny soft star left where a bunny drifted away */
+.bunny-star-twinkle {
+  position: absolute;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(240, 217, 168, 0.95) 0 35%, rgba(240, 217, 168, 0) 70%);
+  box-shadow:
+    0 0 8px rgba(240, 217, 168, 0.55),
+    0 0 1px rgba(255, 255, 255, 0.8);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+  transition: opacity 1s ease, transform 1s ease;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.bunny-star-twinkle.show {
+  opacity: 0.9;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Soft cloud shape for real clouds only (never for bunnies) */
 .cloud-puff::after {
   content: "";
   position: absolute;
@@ -502,8 +629,11 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 16rem;
+  height: 18rem;
+  min-height: 18rem;
   margin-bottom: 1.25rem;
+  overflow: hidden;
+  contain: layout;
 }
 
 .breathe-circle {
@@ -587,7 +717,8 @@ a {
 /* ---- Cloud counting ---- */
 .cloud-field {
   position: relative;
-  height: 8.5rem;
+  height: 10rem;
+  min-height: 10rem;
   margin-bottom: 1rem;
   overflow: hidden;
   border-radius: 1.35rem;
@@ -595,6 +726,7 @@ a {
     radial-gradient(ellipse at 50% 0%, rgba(240, 217, 168, 0.08), transparent 50%),
     rgba(16, 14, 34, 0.55);
   border: 1px solid rgba(201, 180, 224, 0.1);
+  contain: layout;
 }
 
 .cloud-puff {
@@ -785,6 +917,10 @@ a {
   background: #070b14;
   touch-action: none;
   overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   opacity: 0;
   transition: opacity 1.8s ease;
 }
@@ -840,24 +976,74 @@ a {
   opacity: 1;
 }
 
+.bedtime-wake-tip {
+  position: absolute;
+  left: 1.25rem;
+  right: 1.25rem;
+  bottom: max(4.5rem, calc(env(safe-area-inset-bottom) + 3.5rem));
+  z-index: 7;
+  margin: 0;
+  text-align: center;
+  color: rgba(154, 166, 184, 0.42);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  opacity: 0;
+  transition: opacity 2.5s ease;
+  pointer-events: none;
+}
+
+.bedtime-wake-tip.show {
+  opacity: 1;
+}
+
+.bedtime-wake-tip[hidden] {
+  display: none;
+}
+
 .bedtime-end {
   position: absolute;
   inset: 0;
   z-index: 8;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 1rem;
   margin: 0;
+  padding: 1rem;
+  border: none;
+  width: 100%;
   background: #000;
   color: rgba(120, 130, 145, 0.28);
+  font: inherit;
   font-size: clamp(1.25rem, 4vw, 1.75rem);
   font-weight: 300;
   letter-spacing: 0.1em;
-  pointer-events: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  user-select: none;
 }
 
 .bedtime-end[hidden] {
   display: none;
+}
+
+.bedtime-end-word {
+  pointer-events: none;
+}
+
+.bedtime-end .hold-progress {
+  width: 2.5rem;
+  height: 2.5rem;
+  opacity: 0.35;
+}
+
+.bedtime-end .hold-hint {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: rgba(120, 130, 145, 0.35);
+  opacity: 0.7;
 }
 
 .bedtime-bunny {
@@ -886,15 +1072,21 @@ a {
   top: max(0.75rem, env(safe-area-inset-top));
   right: max(0.75rem, env(safe-area-inset-right));
   z-index: 10;
-  min-height: 2.25rem;
-  padding: 0.4rem 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.6rem;
+  padding: 0.4rem 0.75rem 0.4rem 0.45rem;
   border: 1px solid rgba(154, 166, 184, 0.18);
-  border-radius: var(--radius-btn);
+  border-radius: 999px;
   background: rgba(8, 12, 20, 0.35);
   color: rgba(154, 166, 184, 0.4);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   transition: color 1s ease, border-color 1s ease, background 1s ease;
 }
 
@@ -903,6 +1095,93 @@ a {
   color: rgba(201, 210, 224, 0.65);
   border-color: rgba(154, 166, 184, 0.35);
   background: rgba(15, 23, 42, 0.55);
+}
+
+.btn-bedtime-stop.is-holding,
+.bedtime-end.is-holding {
+  color: rgba(201, 210, 224, 0.75);
+}
+
+.hold-progress {
+  position: relative;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
+  opacity: 0.55;
+}
+
+.hold-progress svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.hold-track {
+  fill: none;
+  stroke: rgba(154, 166, 184, 0.22);
+  stroke-width: 3;
+}
+
+.hold-fill {
+  fill: none;
+  stroke: rgba(201, 210, 224, 0.7);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 100.53;
+  stroke-dashoffset: 100.53;
+  transition: none;
+}
+
+.is-holding .hold-fill {
+  stroke-dashoffset: calc(100.53 * (1 - var(--hold-progress, 0)));
+}
+
+.hold-hint {
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+@media (max-width: 360px) {
+  .bedtime-launch {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
+  .btn-bedtime-start {
+    font-size: 1.1rem;
+    gap: 0.55rem;
+    min-height: 4.25rem;
+    padding: 0.85rem 1rem;
+  }
+
+  .setup-choice {
+    min-width: calc(50% - 0.25rem);
+    font-size: 0.88rem;
+  }
+
+  .site-nav {
+    gap: 0.25rem;
+    padding: 0.45rem 0.5rem;
+  }
+
+  .site-nav a {
+    padding: 0.4rem 0.45rem;
+    font-size: 0.82rem;
+  }
+
+  .section {
+    padding-left: 0.85rem;
+    padding-right: 0.85rem;
+  }
+
+  .btn-row {
+    gap: 0.45rem;
+  }
+
+  .btn {
+    min-height: 2.65rem;
+  }
 }
 
 .story-panel {
@@ -949,8 +1228,14 @@ a {
     transition-duration: 0.35s !important;
   }
 
+  .patrol-bunny.sleepy .bunny-svg,
+  .bedtime-bunny.sleepy .bunny-svg {
+    animation: none;
+  }
+
   .patrol-bunny.leaving,
   .bedtime-bunny.leaving {
-    transform: translate(-50%, -50%);
+    transform: translate(calc(-50% + var(--drift-x, 8px)), calc(-50% - 1.2rem)) scale(0.92);
+    transition-duration: 0.45s !important;
   }
 }

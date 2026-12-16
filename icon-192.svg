@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="Sleepy moon">
+  <rect width="192" height="192" rx="36" fill="#0f172a"/>
+  <circle cx="96" cy="96" r="58" fill="#f0d9a8"/>
+  <circle cx="122" cy="78" r="52" fill="#0f172a"/>
+  <ellipse cx="74" cy="112" rx="10" ry="6" fill="#e8a0a8" opacity="0.7"/>
+  <path d="M68 88c4-5 11-5 14 0" fill="none" stroke="#5c4a3a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M108 88c4-5 11-5 14 0" fill="none" stroke="#5c4a3a" stroke-width="4" stroke-linecap="round" opacity="0"/>
+  <path d="M82 118c6 7 18 7 24 0" fill="none" stroke="#c48b8b" stroke-width="3.5" stroke-linecap="round"/>
+</svg>
