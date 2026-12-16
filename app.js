@@ -432,8 +432,9 @@
     bedtimeLine.textContent = text;
     bedtimeLine.classList.add("visible");
 
-    const hold = prefersReducedMotion() ? 2200 : 5200;
-    const gap = prefersReducedMotion() ? 600 : 2200;
+    // Slow pacing: long readable hold, then a quiet pause before the next line
+    const hold = prefersReducedMotion() ? 5000 : 14000;
+    const gap = prefersReducedMotion() ? 1200 : 4500;
 
     bedtime.lineTimer = window.setTimeout(function () {
       bedtimeLine.classList.remove("visible");
@@ -517,6 +518,8 @@
     // Force reflow so the fade-in transition runs
     void bedtimeOverlay.offsetWidth;
     bedtimeOverlay.classList.add("show");
+    // Focus the overlay itself, not Stop, so a stray key does not exit
+    bedtimeOverlay.focus({ preventScroll: true });
 
     await resumeAudio();
     startBedtimeNoise();
