@@ -21,7 +21,8 @@
       cheek: "#f0b8c4",
       foot: "#efe0f0",
       nose: "#d9899a",
-      smile: "#c48b8b"
+      smile: "#c48b8b",
+      tail: "#fff8f2"
     },
     {
       name: "cream",
@@ -32,7 +33,8 @@
       cheek: "#f0c9a8",
       foot: "#efe6d4",
       nose: "#d4a078",
-      smile: "#c49878"
+      smile: "#c49878",
+      tail: "#fffaf0"
     },
     {
       name: "peach",
@@ -43,7 +45,8 @@
       cheek: "#e8a090",
       foot: "#f0d0c8",
       nose: "#d9899a",
-      smile: "#c48b8b"
+      smile: "#c48b8b",
+      tail: "#fff6f0"
     },
     {
       name: "mint",
@@ -54,7 +57,8 @@
       cheek: "#b8dcc8",
       foot: "#d0e8e0",
       nose: "#8fb8a8",
-      smile: "#7aa898"
+      smile: "#7aa898",
+      tail: "#f4fffa"
     },
     {
       name: "sky",
@@ -65,7 +69,8 @@
       cheek: "#b0cce8",
       foot: "#d0dce8",
       nose: "#8aa0c0",
-      smile: "#7a90b0"
+      smile: "#7a90b0",
+      tail: "#f5faff"
     },
     {
       name: "butter",
@@ -76,7 +81,8 @@
       cheek: "#e8d090",
       foot: "#ebe4c0",
       nose: "#c8a868",
-      smile: "#b89858"
+      smile: "#b89858",
+      tail: "#fffcef"
     },
     {
       name: "mist",
@@ -87,7 +93,8 @@
       cheek: "#d0c8d8",
       foot: "#dcd8e4",
       nose: "#a898b0",
-      smile: "#9888a0"
+      smile: "#9888a0",
+      tail: "#faf9fc"
     },
     {
       name: "cocoa",
@@ -98,7 +105,8 @@
       cheek: "#d4b09a",
       foot: "#e0d0c0",
       nose: "#b88870",
-      smile: "#a87860"
+      smile: "#a87860",
+      tail: "#fff8f2"
     }
   ];
 
@@ -132,6 +140,7 @@
     svg.style.setProperty("--bunny-foot", color.foot);
     svg.style.setProperty("--bunny-nose", color.nose);
     svg.style.setProperty("--bunny-smile", color.smile);
+    svg.style.setProperty("--bunny-tail", color.tail || "#fff8f2");
     svg.setAttribute("data-bunny-color", color.name);
   }
 
@@ -1968,7 +1977,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v17-fluffy-bunnies";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v18-full-body-bunnies";
     var reloading = false;
 
     function fluffyReloadOnce() {
