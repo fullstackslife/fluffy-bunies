@@ -1446,7 +1446,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v6-svg-clouds";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v7-real-svg-clouds";
     var reloading = false;
 
     function fluffyReloadOnce() {

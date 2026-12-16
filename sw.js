@@ -1,16 +1,16 @@
 /* Don't Think About Fluffy Bunnies - offline cache for GitHub Pages */
-const CACHE_NAME = "fluffy-bunnies-v6-svg-clouds";
+const CACHE_NAME = "fluffy-bunnies-v7-real-svg-clouds";
 const CORE_FILES = [
   "./",
   "./index.html",
   "./styles.css",
-  "./styles.css?v=6",
+  "./styles.css?v=7",
   "./app.js",
-  "./app.js?v=6",
+  "./app.js?v=7",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=6",
+  "./manifest.webmanifest?v=7",
   "./icon-192.svg",
-  "./icon-192.svg?v=6",
+  "./icon-192.svg?v=7",
   "./icon-512.svg",
   "./sw.js"
 ];
