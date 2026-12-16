@@ -522,7 +522,7 @@ a {
   50% { transform: translate(-50%, calc(-50% - 5px)) scale(1.02); }
 }
 
-/* Sleepy exit: stay a crisp bunny. No blur, no cloud morph, no box glow. */
+/* Sleepy exit: stay a crisp bunny. No blur, no morph, no box glow. */
 .patrol-bunny.sleepy,
 .bedtime-bunny.sleepy,
 .patrol-bunny.leaving,
@@ -722,65 +722,6 @@ a {
 
 .breathe-peek p {
   margin: 0;
-}
-
-/* ---- Cloud counting ---- */
-/* Sky panel only. Clouds themselves are SVG from #cloud-template, never CSS blobs. */
-.cloud-field {
-  position: relative;
-  height: 10rem;
-  min-height: 10rem;
-  margin-bottom: 1rem;
-  overflow: hidden;
-  border-radius: 1.35rem;
-  background: rgba(16, 14, 34, 0.55);
-  border: 1px solid rgba(201, 180, 224, 0.1);
-  contain: layout;
-}
-
-.sky-cloud {
-  position: absolute;
-  width: 7.5rem;
-  height: 4.25rem;
-  margin: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  box-shadow: none;
-  filter: none;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 1.6s ease;
-}
-
-.sky-cloud.is-in {
-  opacity: 1;
-  animation: cloudDrift 11s ease-in-out infinite alternate;
-}
-
-.sky-cloud .cloud-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  filter: none;
-}
-
-@keyframes cloudDrift {
-  from { transform: translateX(0) translateY(0); }
-  to { transform: translateX(14px) translateY(-4px); }
-}
-
-.cloud-joke {
-  margin: 0 0 1rem;
-  min-height: 1.5rem;
-  color: var(--blush);
-  opacity: 0;
-  transition: opacity 1.6s ease;
-}
-
-.cloud-joke.show {
-  opacity: 1;
 }
 
 /* ---- Bore / sounds ---- */
@@ -1231,8 +1172,7 @@ a {
   .stars::before,
   .hero-glow,
   .hero-bunny-wrap,
-  .patrol-bunny.visible,
-  .sky-cloud.is-in {
+  .patrol-bunny.visible {
     animation: none;
   }
 

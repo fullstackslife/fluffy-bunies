@@ -1,16 +1,16 @@
 /* Don't Think About Fluffy Bunnies - offline cache for GitHub Pages */
-const CACHE_NAME = "fluffy-bunnies-v8-sleepy-fade";
+const CACHE_NAME = "fluffy-bunnies-v9-night-only";
 const CORE_FILES = [
   "./",
   "./index.html",
   "./styles.css",
-  "./styles.css?v=8",
+  "./styles.css?v=9",
   "./app.js",
-  "./app.js?v=8",
+  "./app.js?v=9",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=8",
+  "./manifest.webmanifest?v=9",
   "./icon-192.svg",
-  "./icon-192.svg?v=8",
+  "./icon-192.svg?v=9",
   "./icon-512.svg",
   "./sw.js"
 ];
@@ -41,7 +41,6 @@ self.addEventListener("install", function (event) {
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      // Delete every old cache so phones cannot keep the Stop button build.
       return Promise.all(keys.map(function (key) {
         return caches.delete(key);
       }));
@@ -66,8 +65,7 @@ self.addEventListener("fetch", function (event) {
 
   const core = isCoreRequest(event.request);
 
-  // Network first for index.html, styles.css, and app.js (and all other GETs).
-  // Never stale-only for those three.
+  // Network first for index.html, styles.css, and app.js. Never stale-only for those.
   event.respondWith(
     fetch(event.request).then(function (response) {
       if (response && response.status === 200 && response.type !== "opaque") {

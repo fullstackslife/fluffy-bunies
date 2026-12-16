@@ -13,7 +13,6 @@
 
   const pageEl = document.getElementById("page");
   const bunnyTemplate = document.getElementById("bunny-template");
-  const cloudTemplate = document.getElementById("cloud-template");
 
   function clamp(n, min, max) {
     return Math.min(max, Math.max(min, n));
@@ -37,15 +36,9 @@
     return frag.querySelector("svg");
   }
 
-  /** Clone the only allowed cloud: the reusable SVG silhouette. Never a CSS blob. */
-  function makeCloudSvg() {
-    const frag = cloudTemplate.content.cloneNode(true);
-    return frag.querySelector("svg");
-  }
-
   /**
    * Sleepy exit: bunny stays a bunny in place.
-   * Eyes close, soft nod, then fade out. Tiny star. No drift, no cloud.
+   * Eyes close, soft nod, then fade out. Tiny star.
    */
   function dismissBunny(el, options) {
     if (!el || !el.isConnected || el.classList.contains("leaving") || el.classList.contains("sleepy")) {
@@ -406,11 +399,9 @@
     "Don't think about fluffy bunnies.",
     "Don't think about their soft ears.",
     "Don't think about them hopping.",
-    "Think about clouds instead.",
     "Think about the quiet night sky.",
     "Don't think about tiny warm paws.",
     "Don't think about a soft burrow.",
-    "Think about slow clouds drifting by.",
     "Think about a still, quiet room.",
     "Don't think about fluffy tails.",
     "Think about the dark sky above you.",
@@ -1245,81 +1236,6 @@
   document.getElementById("btn-breathe-stop").addEventListener("click", stopBreathing);
 
   // ---------------------------------------------------------------------------
-  // Don't Count Bunnies (cloud counter)
-  // ---------------------------------------------------------------------------
-
-  const cloudField = document.getElementById("cloud-field");
-  const cloudCounter = document.getElementById("cloud-counter");
-  const cloudJoke = document.getElementById("cloud-joke");
-
-  let cloudCount = 0;
-  let jokeTimer = null;
-
-  function showCloudJoke() {
-    cloudJoke.hidden = false;
-    cloudJoke.textContent = "That was not a bunny. Keep counting clouds.";
-    requestAnimationFrame(function () {
-      cloudJoke.classList.add("show");
-    });
-
-    // Brief bunny peek that stays a bunny, then gets sleepy and drifts away
-    const peek = document.createElement("div");
-    peek.className = "bedtime-bunny tiny-tap visible";
-    peek.style.left = "50%";
-    peek.style.top = "55%";
-    peek.style.position = "absolute";
-    peek.appendChild(makeBunnySvg());
-    cloudField.appendChild(peek);
-    window.setTimeout(function () {
-      dismissBunny(peek);
-    }, 900);
-
-    if (jokeTimer) clearTimeout(jokeTimer);
-    jokeTimer = window.setTimeout(function () {
-      cloudJoke.classList.remove("show");
-      window.setTimeout(function () {
-        cloudJoke.hidden = true;
-        cloudJoke.textContent = "";
-      }, 1600);
-    }, 4000);
-  }
-
-  function addCloud() {
-    cloudCount += 1;
-    cloudCounter.textContent = "Clouds: " + cloudCount;
-
-    const wrap = document.createElement("div");
-    wrap.className = "sky-cloud";
-    wrap.style.left = rand(2, 62) + "%";
-    wrap.style.top = rand(6, 48) + "%";
-    wrap.appendChild(makeCloudSvg());
-    cloudField.appendChild(wrap);
-    requestAnimationFrame(function () {
-      wrap.classList.add("is-in");
-    });
-
-    // Keep the field from filling forever
-    const clouds = cloudField.querySelectorAll(".sky-cloud");
-    if (clouds.length > 20) {
-      clouds[0].remove();
-    }
-
-    if (cloudCount % 10 === 0) showCloudJoke();
-  }
-
-  function resetClouds() {
-    cloudCount = 0;
-    cloudCounter.textContent = "Clouds: 0";
-    cloudField.innerHTML = "";
-    cloudJoke.classList.remove("show");
-    cloudJoke.hidden = true;
-    cloudJoke.textContent = "";
-  }
-
-  document.getElementById("btn-add-cloud").addEventListener("click", addCloud);
-  document.getElementById("btn-cloud-reset").addEventListener("click", resetClouds);
-
-  // ---------------------------------------------------------------------------
   // Bore Me stories
   // ---------------------------------------------------------------------------
 
@@ -1328,11 +1244,6 @@
       title: "A Short History of Fences",
       body:
         "Early fences were piles of stones cleared from fields. Later, people used wooden rails stacked in zigzags so they needed fewer posts.\n\nBarbed wire spread across open land in the late 1800s. Most fence talk is about posts, tension, and how often you walk the line to fix a sag. Then you walk it again."
-    },
-    {
-      title: "Types of Clouds",
-      body:
-        "Cirrus clouds are thin and high. Stratus clouds sit in flat layers. Cumulus clouds look like soft piles of cotton.\n\nNimbostratus brings steady rain. Altocumulus forms in mid-level patches. You can watch one type turn into another for a long time and still not finish naming them."
     },
     {
       title: "How Hay Is Baled",
@@ -1434,7 +1345,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v8-sleepy-fade";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v9-night-only";
     var reloading = false;
 
     function fluffyReloadOnce() {

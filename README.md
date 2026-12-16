@@ -17,7 +17,7 @@ What happens after that one tap:
 
 - A full-screen, almost-black night sky covers the page.
 - The chosen soft sound starts at a low volume (Web Audio only, no audio files).
-- Fluffy bunnies fade in, get sleepy, and drift away on their own, leaving a tiny star twinkle. No tapping required.
+- Fluffy bunnies fade in, get sleepy, and fade out on their own, leaving a tiny star twinkle. No tapping required.
 - One gentle line of text fades in and out at a time (about 14 seconds on screen, then a quiet pause, with a soft 3 second fade).
 - The screen dims in steps across the chosen length. In the last 2 minutes the sound and screen fade to black.
 - The end screen shows only **Goodnight.** in very dim text.
@@ -45,10 +45,9 @@ Below Bedtime Mode, the same page has calm interactive tools:
 
 1. **Hero** with a **Start Winding Down** button that scrolls to Bunny Patrol and starts the remembered wind-down timer length (default 20 minutes).
 2. **Wind-Down Timer** for 5, 10, 20, or 30 minutes. The last used length is remembered. The page dims slowly. Sounds fade in the last minute. Ends on a quiet Goodnight screen.
-3. **Bunny Patrol** where soft bunnies appear and you tap them so they get sleepy and drift away.
+3. **Bunny Patrol** where soft bunnies appear and you tap them so they get sleepy and fade away.
 4. **Breathe, No Bunnies** using a 4-7-8 breathing circle.
-5. **Don't Count Bunnies** where you count clouds instead.
-6. **Bore Me To Sleep and Sleep Sounds** with dull mini-stories plus Brown Noise, Soft Rain, and Wind generated in the browser. The last used sound and its volume are remembered on this device.
+5. **Bore Me To Sleep and Sleep Sounds** with dull mini-stories plus Brown Noise, Soft Rain, and Wind generated in the browser. The last used sound and its volume are remembered on this device.
 
 Footer note: this is not medical advice.
 
@@ -84,9 +83,9 @@ Keep **Deploy from a branch**. Do not switch the site to GitHub Actions for this
 
 | File | Purpose |
 |------|---------|
-| `index.html` | Page structure, Bedtime Mode overlay, six sections, manifest link |
+| `index.html` | Page structure, Bedtime Mode overlay, sections, manifest link |
 | `styles.css` | Night theme, layout, motion, Bedtime Mode styles |
-| `app.js` | Bedtime Mode, timer, patrol, breath, clouds, stories, Web Audio, prefs |
+| `app.js` | Bedtime Mode, timer, patrol, breath, stories, Web Audio, prefs |
 | `manifest.webmanifest` | Installable app name, theme, icons |
 | `sw.js` | Offline cache for the main files |
 | `icon-192.svg` | App icon 192 |
@@ -97,9 +96,9 @@ Keep **Deploy from a branch**. Do not switch the site to GitHub Actions for this
 ## Design notes
 
 - Dark night theme only. Deep navy gradient, soft moon yellow, muted lavender, warmer blush pink.
-- System fonts only. Bunnies, clouds, stars, and the moon are CSS and inline SVG.
+- System fonts only. Bunnies, stars, and the moon are CSS and inline SVG.
 - Large tap targets for use in bed, including the Bedtime Mode setup choices.
-- Bunny Patrol, Breathe, and Count areas keep a fixed minimum height so the page does not jump when things appear.
+- Bunny Patrol and Breathe areas keep a fixed minimum height so the page does not jump when things appear.
 - `prefers-reduced-motion` shortens animations.
 - Keyboard focus styles and `aria-label`s on controls.
 - No accounts, no tracking, no analytics. Only a few preferences are stored in localStorage on this device.
