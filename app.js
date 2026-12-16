@@ -44,11 +44,8 @@
   }
 
   /**
-   * Sleepy exit: bunny stays a bunny the whole time.
-   * 1) Eyes close + soft nod while fully visible
-   * 2) Drift up/sideways still looking like a bunny
-   * 3) Only then fade out quickly
-   * 4) Tiny star twinkle. Never a cloud, never blur, never a morph.
+   * Sleepy exit: bunny stays a bunny in place.
+   * Eyes close, soft nod, then fade out. Tiny star. No drift, no cloud.
    */
   function dismissBunny(el, options) {
     if (!el || !el.isConnected || el.classList.contains("leaving") || el.classList.contains("sleepy")) {
@@ -59,12 +56,9 @@
     const parent = el.parentElement;
     const left = el.style.left || "50%";
     const top = el.style.top || "50%";
-    const driftX = (Math.random() < 0.5 ? -1 : 1) * rand(14, 30);
-    const nodMs = prefersReducedMotion() ? 80 : 850;
-    const driftMs = prefersReducedMotion() ? 350 : 1800;
-    const fadeMs = prefersReducedMotion() ? 200 : 900;
+    const nodMs = prefersReducedMotion() ? 80 : 900;
+    const fadeMs = prefersReducedMotion() ? 250 : 1400;
 
-    el.style.setProperty("--drift-x", driftX + "px");
     el.style.filter = "none";
     el.style.background = "transparent";
     el.classList.add("sleepy");
@@ -72,35 +66,29 @@
 
     window.setTimeout(function () {
       if (!el.isConnected) return;
-      // Drift while still opaque so it never turns into a soft blob
-      el.classList.add("leaving");
+      el.classList.add("leaving", "fading");
 
       window.setTimeout(function () {
-        if (!el.isConnected) return;
-        el.classList.add("fading");
-
-        window.setTimeout(function () {
-          if (parent && parent.isConnected) {
-            const star = document.createElement("span");
-            star.className = "bunny-star-twinkle";
-            star.setAttribute("aria-hidden", "true");
-            star.style.left = left;
-            star.style.top = top;
-            parent.appendChild(star);
-            requestAnimationFrame(function () {
-              star.classList.add("show");
-            });
+        if (parent && parent.isConnected) {
+          const star = document.createElement("span");
+          star.className = "bunny-star-twinkle";
+          star.setAttribute("aria-hidden", "true");
+          star.style.left = left;
+          star.style.top = top;
+          parent.appendChild(star);
+          requestAnimationFrame(function () {
+            star.classList.add("show");
+          });
+          window.setTimeout(function () {
+            star.classList.remove("show");
             window.setTimeout(function () {
-              star.classList.remove("show");
-              window.setTimeout(function () {
-                star.remove();
-              }, 1000);
-            }, 140);
-          }
-          el.remove();
-          if (typeof opts.onDone === "function") opts.onDone();
-        }, fadeMs);
-      }, driftMs);
+              star.remove();
+            }, 1000);
+          }, 140);
+        }
+        el.remove();
+        if (typeof opts.onDone === "function") opts.onDone();
+      }, fadeMs);
     }, nodMs);
   }
 
@@ -1446,7 +1434,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v7-real-svg-clouds";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v8-sleepy-fade";
     var reloading = false;
 
     function fluffyReloadOnce() {

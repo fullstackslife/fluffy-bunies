@@ -569,18 +569,12 @@ a {
   100% { transform: rotate(-2deg) translateY(1px); }
 }
 
-/* Drift while still fully visible as a bunny */
+/* Stay in place: no upward drift. Just fall asleep, then fade. */
 .patrol-bunny.leaving,
 .bedtime-bunny.leaving {
-  opacity: var(--bunny-opacity, 0.92);
-  transform: translate(calc(-50% + var(--drift-x, 16px)), calc(-50% - 3.6rem)) scale(0.94);
   pointer-events: none;
-  transition: transform 1.8s ease;
   animation: none;
-}
-
-.bedtime-bunny.leaving {
-  opacity: 0.72;
+  transform: translate(-50%, -50%);
 }
 
 .patrol-bunny.leaving .bunny-svg,
@@ -589,12 +583,11 @@ a {
   filter: none;
 }
 
-/* Quick fade only at the end, after the bunny has drifted */
 .patrol-bunny.fading,
 .bedtime-bunny.fading {
   opacity: 0 !important;
-  transform: translate(calc(-50% + var(--drift-x, 16px)), calc(-50% - 4.2rem)) scale(0.9);
-  transition: opacity 0.9s ease, transform 0.9s ease;
+  transform: translate(-50%, -50%) scale(0.96);
+  transition: opacity 1.4s ease, transform 1.4s ease;
 }
 
 .bunny-svg {
@@ -1255,13 +1248,10 @@ a {
   }
 
   .patrol-bunny.leaving,
-  .bedtime-bunny.leaving {
-    transform: translate(calc(-50% + var(--drift-x, 8px)), calc(-50% - 1.2rem)) scale(0.94);
-    transition-duration: 0.35s !important;
-  }
-
+  .bedtime-bunny.leaving,
   .patrol-bunny.fading,
   .bedtime-bunny.fading {
-    transition-duration: 0.25s !important;
+    transform: translate(-50%, -50%);
+    transition-duration: 0.3s !important;
   }
 }
