@@ -301,8 +301,9 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 9rem;
+  min-height: 11.5rem;
   margin-bottom: 1rem;
+  overflow: visible;
 }
 
 .hero-glow {
@@ -327,8 +328,11 @@ a {
 
 .hero-bunny-wrap {
   position: absolute;
-  right: calc(50% - 7.5rem);
-  bottom: 0.2rem;
+  right: calc(50% - 8.2rem);
+  bottom: 0;
+  width: 5.75rem;
+  height: 7.75rem;
+  overflow: visible;
   z-index: 2;
   animation: bunnyBob 5s ease-in-out infinite;
   filter: drop-shadow(0 10px 16px rgba(20, 12, 40, 0.35));

@@ -4,7 +4,7 @@
    Precache breathing and bedtime clips only.
    Meditation MP3s are cached at runtime on first play. */
 
-const CACHE = "fluffy-bunnies-v19-plush-bunnies";
+const CACHE = "fluffy-bunnies-v21-sitting-bunnies";
 
 const CORE_ASSETS = [
   "./",

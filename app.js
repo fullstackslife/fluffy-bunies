@@ -19,7 +19,7 @@
       ear: "#f0b8c4",
       belly: "#ffe8ef",
       cheek: "#f0b8c4",
-      foot: "#efe0f0",
+      foot: "#e6d0ea",
       nose: "#d9899a",
       smile: "#c48b8b",
       tail: "#fff8f2"
@@ -31,7 +31,7 @@
       ear: "#f0c9a8",
       belly: "#fff4e6",
       cheek: "#f0c9a8",
-      foot: "#efe6d4",
+      foot: "#e6d8c0",
       nose: "#d4a078",
       smile: "#c49878",
       tail: "#fffaf0"
@@ -43,7 +43,7 @@
       ear: "#e8a090",
       belly: "#ffe8e0",
       cheek: "#e8a090",
-      foot: "#f0d0c8",
+      foot: "#e8c0b4",
       nose: "#d9899a",
       smile: "#c48b8b",
       tail: "#fff6f0"
@@ -55,7 +55,7 @@
       ear: "#a8d4c4",
       belly: "#e8f8f0",
       cheek: "#b8dcc8",
-      foot: "#d0e8e0",
+      foot: "#b8d8cc",
       nose: "#8fb8a8",
       smile: "#7aa898",
       tail: "#f4fffa"
@@ -67,7 +67,7 @@
       ear: "#a8c4e0",
       belly: "#e8f2fc",
       cheek: "#b0cce8",
-      foot: "#d0dce8",
+      foot: "#b8c8dc",
       nose: "#8aa0c0",
       smile: "#7a90b0",
       tail: "#f5faff"
@@ -79,7 +79,7 @@
       ear: "#e0c878",
       belly: "#fff8d8",
       cheek: "#e8d090",
-      foot: "#ebe4c0",
+      foot: "#ddd4a8",
       nose: "#c8a868",
       smile: "#b89858",
       tail: "#fffcef"
@@ -91,7 +91,7 @@
       ear: "#c8c0d0",
       belly: "#f4f2f8",
       cheek: "#d0c8d8",
-      foot: "#dcd8e4",
+      foot: "#c8c0d4",
       nose: "#a898b0",
       smile: "#9888a0",
       tail: "#faf9fc"
@@ -103,7 +103,7 @@
       ear: "#c4a088",
       belly: "#f5ebe0",
       cheek: "#d4b09a",
-      foot: "#e0d0c0",
+      foot: "#d0bca8",
       nose: "#b88870",
       smile: "#a87860",
       tail: "#fff8f2"
@@ -1977,7 +1977,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v19-plush-bunnies";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v21-sitting-bunnies";
     var reloading = false;
 
     function fluffyReloadOnce() {
