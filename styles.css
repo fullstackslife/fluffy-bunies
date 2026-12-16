@@ -732,6 +732,7 @@ a {
 }
 
 /* ---- Cloud counting ---- */
+/* Sky panel only. Clouds themselves are SVG from #cloud-template, never CSS blobs. */
 .cloud-field {
   position: relative;
   height: 10rem;
@@ -739,39 +740,42 @@ a {
   margin-bottom: 1rem;
   overflow: hidden;
   border-radius: 1.35rem;
-  background:
-    radial-gradient(ellipse at 50% 0%, rgba(240, 217, 168, 0.08), transparent 50%),
-    rgba(16, 14, 34, 0.55);
+  background: rgba(16, 14, 34, 0.55);
   border: 1px solid rgba(201, 180, 224, 0.1);
   contain: layout;
 }
 
-.cloud-puff {
+.sky-cloud {
   position: absolute;
-  width: 5.25rem;
-  height: 3.1rem;
-  opacity: 0;
-  transition: opacity 1.4s ease, transform 2.5s ease;
-  pointer-events: none;
+  width: 7.5rem;
+  height: 4.25rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
   filter: none;
-  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.6s ease;
 }
 
-.cloud-puff.visible {
-  opacity: 0.92;
-  animation: cloudDrift 9s ease-in-out infinite alternate;
+.sky-cloud.is-in {
+  opacity: 1;
+  animation: cloudDrift 11s ease-in-out infinite alternate;
 }
 
-.cloud-puff svg {
+.sky-cloud .cloud-svg {
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
+  filter: none;
 }
 
 @keyframes cloudDrift {
   from { transform: translateX(0) translateY(0); }
-  to { transform: translateX(10px) translateY(-3px); }
+  to { transform: translateX(14px) translateY(-4px); }
 }
 
 .cloud-joke {
@@ -1235,7 +1239,7 @@ a {
   .hero-glow,
   .hero-bunny-wrap,
   .patrol-bunny.visible,
-  .cloud-puff.visible {
+  .sky-cloud.is-in {
     animation: none;
   }
 

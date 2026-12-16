@@ -9,10 +9,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Don't Think About Fluffy Bunnies</title>
   <meta http-equiv="Cache-Control" content="no-cache">
-  <link rel="manifest" href="manifest.webmanifest?v=5">
-  <link rel="icon" href="icon-192.svg?v=5" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon-192.svg?v=5">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="manifest" href="manifest.webmanifest?v=6">
+  <link rel="icon" href="icon-192.svg?v=6" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.svg?v=6">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -338,6 +338,23 @@
     </svg>
   </template>
 
-  <script src="app.js?v=5" defer></script>
+  <!-- The only cloud shape in the app: real SVG silhouette, never a CSS blob -->
+  <template id="cloud-template">
+    <svg class="cloud-svg" viewBox="0 0 160 90" width="120" height="68" aria-hidden="true" focusable="false">
+      <path
+        fill="#f7eef8"
+        fill-opacity="0.55"
+        d="M22 66
+           C10 66 6 54 14 46
+           C8 34 20 24 34 28
+           C38 14 56 8 70 16
+           C80 6 102 8 110 22
+           C124 18 140 28 138 44
+           C150 46 154 60 142 66
+           C142 66 40 66 22 66 Z"/>
+    </svg>
+  </template>
+
+  <script src="app.js?v=6" defer></script>
 </body>
 </html>

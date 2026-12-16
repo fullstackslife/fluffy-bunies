@@ -13,6 +13,7 @@
 
   const pageEl = document.getElementById("page");
   const bunnyTemplate = document.getElementById("bunny-template");
+  const cloudTemplate = document.getElementById("cloud-template");
 
   function clamp(n, min, max) {
     return Math.min(max, Math.max(min, n));
@@ -33,6 +34,12 @@
   /** Clone the SVG bunny from the HTML template. */
   function makeBunnySvg() {
     const frag = bunnyTemplate.content.cloneNode(true);
+    return frag.querySelector("svg");
+  }
+
+  /** Clone the only allowed cloud: the reusable SVG silhouette. Never a CSS blob. */
+  function makeCloudSvg() {
+    const frag = cloudTemplate.content.cloneNode(true);
     return frag.querySelector("svg");
   }
 
@@ -1289,38 +1296,24 @@
     }, 4000);
   }
 
-  function makeCloudSvg() {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 120 70");
-    svg.setAttribute("width", "96");
-    svg.setAttribute("height", "56");
-    svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("focusable", "false");
-    // Classic fluffy cloud silhouette (not a blur box)
-    svg.innerHTML =
-      '<path fill="#f7eef8" d="M30 52c-10 0-18-7-18-16s8-16 18-16c2 0 4 0.3 6 0.9C40 12 50 6 62 6c14 0 25 9 27 22 2-1 5-1 7-1 12 0 22 8 22 19 0 10-9 18-22 18H30z"/>' +
-      '<path fill="#ffe8ef" opacity="0.55" d="M38 48c-7 0-13-5-13-11s6-11 13-11c1.5 0 3 0.2 4.3 0.6C45 20 52 16 60 16c9 0 17 5.5 19 13.5 1.4-0.6 3-1 4.7-1 8 0 14.3 5 14.3 12S91.7 48 83.7 48H38z"/>';
-    return svg;
-  }
-
   function addCloud() {
     cloudCount += 1;
     cloudCounter.textContent = "Clouds: " + cloudCount;
 
-    const puff = document.createElement("div");
-    puff.className = "cloud-puff";
-    puff.style.left = rand(4, 70) + "%";
-    puff.style.top = rand(8, 55) + "%";
-    puff.appendChild(makeCloudSvg());
-    cloudField.appendChild(puff);
+    const wrap = document.createElement("div");
+    wrap.className = "sky-cloud";
+    wrap.style.left = rand(2, 62) + "%";
+    wrap.style.top = rand(6, 48) + "%";
+    wrap.appendChild(makeCloudSvg());
+    cloudField.appendChild(wrap);
     requestAnimationFrame(function () {
-      puff.classList.add("visible");
+      wrap.classList.add("is-in");
     });
 
     // Keep the field from filling forever
-    const puffs = cloudField.querySelectorAll(".cloud-puff");
-    if (puffs.length > 20) {
-      puffs[0].remove();
+    const clouds = cloudField.querySelectorAll(".sky-cloud");
+    if (clouds.length > 20) {
+      clouds[0].remove();
     }
 
     if (cloudCount % 10 === 0) showCloudJoke();
@@ -1450,40 +1443,33 @@
 
   // ---------------------------------------------------------------------------
   // Service worker (relative path for GitHub Pages /fluffy-bunies/)
-  // Force a one-time reload when a new SW takes over so phones leave old
-  // bunny-to-cloud builds behind.
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    let reloading = false;
-    navigator.serviceWorker.addEventListener("message", function (event) {
-      if (!event.data || event.data.type !== "FLUFFY_SW_UPDATED") return;
+    var fluffyReloadKey = "fluffy-sw-reloaded-v6-svg-clouds";
+    var reloading = false;
+
+    function fluffyReloadOnce() {
       if (reloading) return;
-      if (sessionStorage.getItem("fluffy-sw-reloaded-v5")) return;
-      reloading = true;
       try {
-        sessionStorage.setItem("fluffy-sw-reloaded-v5", "1");
+        if (sessionStorage.getItem(fluffyReloadKey)) return;
+        sessionStorage.setItem(fluffyReloadKey, "1");
       } catch (_) {
         /* ignore */
       }
+      reloading = true;
       window.location.reload();
+    }
+
+    navigator.serviceWorker.addEventListener("message", function (event) {
+      if (event.data && event.data.type === "FLUFFY_SW_UPDATED") fluffyReloadOnce();
     });
 
-    navigator.serviceWorker.addEventListener("controllerchange", function () {
-      if (reloading) return;
-      if (sessionStorage.getItem("fluffy-sw-reloaded-v5")) return;
-      reloading = true;
-      try {
-        sessionStorage.setItem("fluffy-sw-reloaded-v5", "1");
-      } catch (_) {
-        /* ignore */
-      }
-      window.location.reload();
-    });
+    navigator.serviceWorker.addEventListener("controllerchange", fluffyReloadOnce);
 
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("./sw.js?v=5").then(function (reg) {
-        if (reg && reg.update) reg.update();
+      navigator.serviceWorker.register("./sw.js").then(function (reg) {
+        if (reg && typeof reg.update === "function") reg.update();
       }).catch(function () {
         /* offline install is best-effort */
       });

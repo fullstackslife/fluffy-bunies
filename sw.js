@@ -1,23 +1,37 @@
 /* Don't Think About Fluffy Bunnies - offline cache for GitHub Pages */
-const CACHE_NAME = "fluffy-bunnies-v5";
-const ASSETS = [
+const CACHE_NAME = "fluffy-bunnies-v6-svg-clouds";
+const CORE_FILES = [
   "./",
   "./index.html",
   "./styles.css",
-  "./styles.css?v=5",
+  "./styles.css?v=6",
   "./app.js",
-  "./app.js?v=5",
+  "./app.js?v=6",
   "./manifest.webmanifest",
-  "./manifest.webmanifest?v=5",
+  "./manifest.webmanifest?v=6",
   "./icon-192.svg",
-  "./icon-192.svg?v=5",
-  "./icon-512.svg"
+  "./icon-192.svg?v=6",
+  "./icon-512.svg",
+  "./sw.js"
 ];
+
+function isCoreRequest(request) {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const file = path.split("/").pop() || "";
+  if (request.mode === "navigate") return true;
+  if (file === "" || file === "index.html") return true;
+  if (file === "styles.css" || file.indexOf("styles.css") === 0) return true;
+  if (file === "app.js" || file.indexOf("app.js") === 0) return true;
+  if (url.search.indexOf("styles.css") !== -1) return true;
+  if (url.search.indexOf("app.js") !== -1) return true;
+  return false;
+}
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(ASSETS);
+      return cache.addAll(CORE_FILES);
     }).then(function () {
       return self.skipWaiting();
     })
@@ -27,16 +41,18 @@ self.addEventListener("install", function (event) {
 self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
-      return Promise.all(
-        keys.map(function (key) {
-          if (key !== CACHE_NAME) return caches.delete(key);
-          return null;
-        })
-      );
+      // Delete every old cache so phones cannot keep the Stop button build.
+      return Promise.all(keys.map(function (key) {
+        return caches.delete(key);
+      }));
+    }).then(function () {
+      return caches.open(CACHE_NAME).then(function (cache) {
+        return cache.addAll(CORE_FILES);
+      });
     }).then(function () {
       return self.clients.claim();
     }).then(function () {
-      return self.clients.matchAll({ type: "window" }).then(function (clients) {
+      return self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (clients) {
         clients.forEach(function (client) {
           client.postMessage({ type: "FLUFFY_SW_UPDATED", cache: CACHE_NAME });
         });
@@ -48,9 +64,12 @@ self.addEventListener("activate", function (event) {
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
 
-  // Always try network first so phones leave the old bunny-to-cloud build behind.
+  const core = isCoreRequest(event.request);
+
+  // Network first for index.html, styles.css, and app.js (and all other GETs).
+  // Never stale-only for those three.
   event.respondWith(
-    fetch(event.request, { cache: "no-store" }).then(function (response) {
+    fetch(event.request).then(function (response) {
       if (response && response.status === 200 && response.type !== "opaque") {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(function (cache) {
@@ -61,7 +80,7 @@ self.addEventListener("fetch", function (event) {
     }).catch(function () {
       return caches.match(event.request).then(function (cached) {
         if (cached) return cached;
-        if (event.request.mode === "navigate") {
+        if (core || event.request.mode === "navigate") {
           return caches.match("./index.html");
         }
         return undefined;
