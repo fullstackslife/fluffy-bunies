@@ -306,7 +306,8 @@
   // Spoken MP3s from audio/manifest (optional until files exist)
   // ---------------------------------------------------------------------------
 
-  const SPOKEN_VOLUME_CAP = 0.35;
+  const SPOKEN_VOLUME_CAP = 0.22;
+  const ROUTINE_SPOKEN_VOLUME_CAP = 0.1;
   const MANIFEST_URL = "audio/audio-manifest.json";
   const audioAvailability = Object.create(null);
   let audioManifest = [];
@@ -318,6 +319,7 @@
   let bedtimeVoiceEnabled = false;
   let bedtimeVoiceGain = 1;
   let activeSpoken = null;
+  let spokenFadeTimer = null;
   let activeStoryId = null;
   let storyProgressRaf = null;
   let meditationEntries = [];
@@ -346,10 +348,10 @@
     return null;
   }
 
-  function playBreathClipById(id) {
+  function playBreathClipById(id, volumeScale) {
     const clip = getBreathClipById(id);
     if (!clip || !clip.url) return;
-    playSpokenClip(clip.url, 1);
+    playSpokenClip(clip.url, volumeScale == null ? 1 : volumeScale);
   }
 
   function probeAudioFile(url) {
@@ -368,31 +370,84 @@
       });
   }
 
-  function stopSpokenClip() {
-    if (!activeSpoken) return;
+  function clearSpokenFade() {
+    if (spokenFadeTimer) {
+      clearInterval(spokenFadeTimer);
+      spokenFadeTimer = null;
+    }
+  }
+
+  function hardStopAudioEl(el) {
+    if (!el) return;
     try {
-      activeSpoken.pause();
-      activeSpoken.removeAttribute("src");
-      activeSpoken.load();
+      el.pause();
+      el.removeAttribute("src");
+      el.load();
     } catch (_) {
       /* ignore */
     }
-    activeSpoken = null;
   }
 
-  function playSpokenClip(url, volumeScale) {
+  function stopSpokenClip(immediate) {
+    clearSpokenFade();
+    if (!activeSpoken) return;
+    const el = activeSpoken;
+    activeSpoken = null;
+    if (immediate || prefersReducedMotion()) {
+      hardStopAudioEl(el);
+      return;
+    }
+    const startVol = el.volume;
+    const steps = 8;
+    let step = 0;
+    const fadeOut = setInterval(function () {
+      step += 1;
+      try {
+        el.volume = Math.max(0, startVol * (1 - step / steps));
+      } catch (_) {
+        /* ignore */
+      }
+      if (step >= steps) {
+        clearInterval(fadeOut);
+        hardStopAudioEl(el);
+      }
+    }, 40);
+  }
+
+  function playSpokenClip(url, volumeScale, options) {
     if (!url || !audioAvailability[url]) return null;
-    stopSpokenClip();
+    const opts = options || {};
+    const cap = opts.routine ? ROUTINE_SPOKEN_VOLUME_CAP : SPOKEN_VOLUME_CAP;
+    stopSpokenClip(false);
     const el = new Audio(url);
     el.preload = "auto";
     const scale = volumeScale == null ? 1 : clamp(volumeScale, 0, 1);
-    el.volume = clamp(SPOKEN_VOLUME_CAP * scale, 0, SPOKEN_VOLUME_CAP);
+    const target = clamp(cap * scale, 0, cap);
+    el.volume = prefersReducedMotion() ? target : 0;
     activeSpoken = el;
     const playPromise = el.play();
     if (playPromise && typeof playPromise.catch === "function") {
       playPromise.catch(function () {
         /* ignore autoplay or missing decode issues */
       });
+    }
+    if (!prefersReducedMotion() && target > 0) {
+      const steps = 12;
+      let step = 0;
+      clearSpokenFade();
+      spokenFadeTimer = setInterval(function () {
+        if (activeSpoken !== el) {
+          clearSpokenFade();
+          return;
+        }
+        step += 1;
+        try {
+          el.volume = target * (step / steps);
+        } catch (_) {
+          /* ignore */
+        }
+        if (step >= steps) clearSpokenFade();
+      }, 40);
     }
     el.addEventListener("ended", function () {
       if (activeSpoken === el) activeSpoken = null;
@@ -549,17 +604,49 @@
     if (!breathVoiceSession) resetBreathVoiceSession();
     const session = breathVoiceSession;
     const info = meta || {};
+    const forRoutine = !!info.routine;
+    const vol = forRoutine ? 1 : 1;
     const remainingMs = info.endAt ? Math.max(0, info.endAt - Date.now()) : null;
     const isFinal =
       remainingMs != null && remainingMs > 0 && remainingMs <= 14 * 1000;
 
+    // Routine: quiet, sparse, predictable. Cue on inhale only, plus a soft
+    // sleep-now on the last exhale. No hold talk, no surprise extras.
+    if (forRoutine) {
+      if (phaseName === "inhale") {
+        if (isFinal) {
+          playSpokenClip(
+            (getBreathClipById("last-one") || {}).url,
+            vol,
+            { routine: true }
+          );
+        } else if (session.inhaleCount === 0) {
+          playSpokenClip((getBreathClipById("inhale") || {}).url, vol, { routine: true });
+        } else if (session.inhaleCount % 2 === 1) {
+          playSpokenClip(
+            (getBreathClipById("inhale-again") || {}).url,
+            vol,
+            { routine: true }
+          );
+        }
+        // Even inhale counts after the first stay quiet so it is not constant talk.
+        session.inhaleCount += 1;
+        return;
+      }
+      if (phaseName === "exhale" && isFinal) {
+        playSpokenClip((getBreathClipById("sleep-now") || {}).url, vol, { routine: true });
+        session.exhaleCount += 1;
+      }
+      return;
+    }
+
     if (phaseName === "inhale") {
       if (isFinal) {
-        playBreathClipById("last-one");
+        playBreathClipById("last-one", vol);
       } else if (session.inhaleCount === 0) {
-        playBreathClipById("inhale");
+        playBreathClipById("inhale", vol);
       } else {
-        playBreathClipById("inhale-again");
+        playBreathClipById("inhale-again", vol);
       }
       session.inhaleCount += 1;
       return;
@@ -567,35 +654,31 @@
 
     if (phaseName === "hold") {
       const cycle = info.cycles != null ? info.cycles : session.cycle;
-      const canExtra = cycle - session.lastExtraCycle >= 2;
-      if (!session.playedEyesHeavy && cycle >= 2 && canExtra) {
-        playBreathClipById("eyes-heavy");
+      const canExtra = cycle - session.lastExtraCycle >= 3;
+      if (!session.playedEyesHeavy && cycle === 3) {
+        playBreathClipById("eyes-heavy", vol);
         session.playedEyesHeavy = true;
         session.lastExtraCycle = cycle;
         return;
       }
-      if (
-        session.playedEyesHeavy &&
-        !session.playedDoingGreat &&
-        cycle >= 5 &&
-        canExtra
-      ) {
-        playBreathClipById("doing-great");
+      if (session.playedEyesHeavy && !session.playedDoingGreat && cycle === 7 && canExtra) {
+        playBreathClipById("doing-great", vol);
         session.playedDoingGreat = true;
         session.lastExtraCycle = cycle;
         return;
       }
-      playBreathClipById("hold");
+      // Hold is short. Skip most hold clips so voice is not cut off mid-word.
+      if (session.inhaleCount <= 1) playBreathClipById("hold", vol);
       return;
     }
 
     if (phaseName === "exhale") {
       if (isFinal) {
-        playBreathClipById("sleep-now");
+        playBreathClipById("sleep-now", vol);
       } else if (session.exhaleCount === 0) {
-        playBreathClipById("exhale");
-      } else {
-        playBreathClipById("exhale-again");
+        playBreathClipById("exhale", vol);
+      } else if (session.exhaleCount % 2 === 0) {
+        playBreathClipById("exhale-again", vol);
       }
       session.exhaleCount += 1;
       session.cycle = (info.cycles != null ? info.cycles : session.cycle) + 1;
@@ -606,7 +689,7 @@
     if (isRoutineNoSound()) return;
     if (!bedtimeVoiceEnabled || !bedtimeClips.length) return;
     if (index < 0 || index >= bedtimeClips.length) return;
-    playSpokenClip(bedtimeClips[index].url, bedtimeVoiceGain);
+    playSpokenClip(bedtimeClips[index].url, bedtimeVoiceGain * 0.85, { routine: true });
   }
 
   // ---------------------------------------------------------------------------
@@ -813,10 +896,12 @@
     {
       onPhaseStart: function (phaseName, meta) {
         if (isRoutineNoSound()) return;
-        playBreathingClipForPhase(phaseName, meta);
+        const info = meta || {};
+        info.routine = true;
+        playBreathingClipForPhase(phaseName, info);
       },
       onStop: function () {
-        stopSpokenClip();
+        stopSpokenClip(false);
       }
     }
   );
@@ -1058,7 +1143,11 @@
         setRoutineVeil(clamp(0.72 + t * 0.28, 0.72, 1));
         bedtimeVoiceGain = clamp(1 - t, 0, 1);
         if (activeSpoken) {
-          activeSpoken.volume = clamp(SPOKEN_VOLUME_CAP * bedtimeVoiceGain, 0, SPOKEN_VOLUME_CAP);
+          activeSpoken.volume = clamp(
+            ROUTINE_SPOKEN_VOLUME_CAP * bedtimeVoiceGain,
+            0,
+            ROUTINE_SPOKEN_VOLUME_CAP
+          );
         }
         if (audioCtx && routineGain) {
           const target = ROUTINE_VOLUME_CAP * (1 - t);
@@ -1721,7 +1810,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v14-full-audio";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v15-soft-voice";
     var reloading = false;
 
     function fluffyReloadOnce() {
