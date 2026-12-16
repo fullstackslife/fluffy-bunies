@@ -38,8 +38,10 @@
 
   /**
    * Sleepy exit: bunny stays a bunny the whole time.
-   * Eyes close and a soft nod, then a sharp drift up and fade.
-   * A tiny star twinkle replaces it. Never a cloud, never a blur morph.
+   * 1) Eyes close + soft nod while fully visible
+   * 2) Drift up/sideways still looking like a bunny
+   * 3) Only then fade out quickly
+   * 4) Tiny star twinkle. Never a cloud, never blur, never a morph.
    */
   function dismissBunny(el, options) {
     if (!el || !el.isConnected || el.classList.contains("leaving") || el.classList.contains("sleepy")) {
@@ -50,39 +52,47 @@
     const parent = el.parentElement;
     const left = el.style.left || "50%";
     const top = el.style.top || "50%";
-    const driftX = (Math.random() < 0.5 ? -1 : 1) * rand(12, 28);
-    const nodMs = prefersReducedMotion() ? 120 : 900;
-    const driftMs = prefersReducedMotion() ? 400 : rand(2200, 3000);
+    const driftX = (Math.random() < 0.5 ? -1 : 1) * rand(14, 30);
+    const nodMs = prefersReducedMotion() ? 80 : 850;
+    const driftMs = prefersReducedMotion() ? 350 : 1800;
+    const fadeMs = prefersReducedMotion() ? 200 : 900;
 
     el.style.setProperty("--drift-x", driftX + "px");
     el.style.filter = "none";
+    el.style.background = "transparent";
     el.classList.add("sleepy");
     if (opts.ariaLabel) el.setAttribute("aria-label", opts.ariaLabel);
 
     window.setTimeout(function () {
       if (!el.isConnected) return;
+      // Drift while still opaque so it never turns into a soft blob
       el.classList.add("leaving");
 
       window.setTimeout(function () {
-        if (parent && parent.isConnected) {
-          const star = document.createElement("span");
-          star.className = "bunny-star-twinkle";
-          star.setAttribute("aria-hidden", "true");
-          star.style.left = left;
-          star.style.top = top;
-          parent.appendChild(star);
-          requestAnimationFrame(function () {
-            star.classList.add("show");
-          });
-          window.setTimeout(function () {
-            star.classList.remove("show");
+        if (!el.isConnected) return;
+        el.classList.add("fading");
+
+        window.setTimeout(function () {
+          if (parent && parent.isConnected) {
+            const star = document.createElement("span");
+            star.className = "bunny-star-twinkle";
+            star.setAttribute("aria-hidden", "true");
+            star.style.left = left;
+            star.style.top = top;
+            parent.appendChild(star);
+            requestAnimationFrame(function () {
+              star.classList.add("show");
+            });
             window.setTimeout(function () {
-              star.remove();
-            }, 1000);
-          }, 140);
-        }
-        el.remove();
-        if (typeof opts.onDone === "function") opts.onDone();
+              star.classList.remove("show");
+              window.setTimeout(function () {
+                star.remove();
+              }, 1000);
+            }, 140);
+          }
+          el.remove();
+          if (typeof opts.onDone === "function") opts.onDone();
+        }, fadeMs);
       }, driftMs);
     }, nodMs);
   }
@@ -1097,7 +1107,7 @@
     });
 
     function shoo() {
-      if (btn.classList.contains("leaving")) return;
+      if (btn.classList.contains("leaving") || btn.classList.contains("sleepy")) return;
       patrol.shooed += 1;
       patrolCounter.textContent = "Bunnies shooed: " + patrol.shooed;
       dismissBunny(btn, { ariaLabel: "Sleepy bunny drifting away" });
@@ -1107,7 +1117,7 @@
 
     // Auto-remove if ignored for a long time so the sky does not fill up
     window.setTimeout(function () {
-      if (!btn.isConnected || btn.classList.contains("leaving")) return;
+      if (!btn.isConnected || btn.classList.contains("leaving") || btn.classList.contains("sleepy")) return;
       dismissBunny(btn);
     }, 18000);
   }
@@ -1281,19 +1291,15 @@
 
   function makeCloudSvg() {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 96 56");
-    svg.setAttribute("width", "84");
-    svg.setAttribute("height", "50");
+    svg.setAttribute("viewBox", "0 0 120 70");
+    svg.setAttribute("width", "96");
+    svg.setAttribute("height", "56");
     svg.setAttribute("aria-hidden", "true");
     svg.setAttribute("focusable", "false");
-    // Soft cartoon cloud: overlapping circles, blush and lilac night palette
+    // Classic fluffy cloud silhouette (not a blur box)
     svg.innerHTML =
-      '<ellipse cx="48" cy="38" rx="34" ry="14" fill="#efe6f6"/>' +
-      '<circle cx="28" cy="34" r="14" fill="#f7eef8"/>' +
-      '<circle cx="48" cy="26" r="17" fill="#ffe8ef"/>' +
-      '<circle cx="68" cy="33" r="15" fill="#f2e4f4"/>' +
-      '<circle cx="38" cy="32" r="11" fill="#dfd0ef" opacity="0.55"/>' +
-      '<ellipse cx="58" cy="36" rx="12" ry="9" fill="#f7eef8" opacity="0.7"/>';
+      '<path fill="#f7eef8" d="M30 52c-10 0-18-7-18-16s8-16 18-16c2 0 4 0.3 6 0.9C40 12 50 6 62 6c14 0 25 9 27 22 2-1 5-1 7-1 12 0 22 8 22 19 0 10-9 18-22 18H30z"/>' +
+      '<path fill="#ffe8ef" opacity="0.55" d="M38 48c-7 0-13-5-13-11s6-11 13-11c1.5 0 3 0.2 4.3 0.6C45 20 52 16 60 16c9 0 17 5.5 19 13.5 1.4-0.6 3-1 4.7-1 8 0 14.3 5 14.3 12S91.7 48 83.7 48H38z"/>';
     return svg;
   }
 
@@ -1444,11 +1450,41 @@
 
   // ---------------------------------------------------------------------------
   // Service worker (relative path for GitHub Pages /fluffy-bunies/)
+  // Force a one-time reload when a new SW takes over so phones leave old
+  // bunny-to-cloud builds behind.
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
+    let reloading = false;
+    navigator.serviceWorker.addEventListener("message", function (event) {
+      if (!event.data || event.data.type !== "FLUFFY_SW_UPDATED") return;
+      if (reloading) return;
+      if (sessionStorage.getItem("fluffy-sw-reloaded-v5")) return;
+      reloading = true;
+      try {
+        sessionStorage.setItem("fluffy-sw-reloaded-v5", "1");
+      } catch (_) {
+        /* ignore */
+      }
+      window.location.reload();
+    });
+
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (reloading) return;
+      if (sessionStorage.getItem("fluffy-sw-reloaded-v5")) return;
+      reloading = true;
+      try {
+        sessionStorage.setItem("fluffy-sw-reloaded-v5", "1");
+      } catch (_) {
+        /* ignore */
+      }
+      window.location.reload();
+    });
+
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("./sw.js").catch(function () {
+      navigator.serviceWorker.register("./sw.js?v=5").then(function (reg) {
+        if (reg && reg.update) reg.update();
+      }).catch(function () {
         /* offline install is best-effort */
       });
     });

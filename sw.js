@@ -1,12 +1,16 @@
 /* Don't Think About Fluffy Bunnies - offline cache for GitHub Pages */
-const CACHE_NAME = "fluffy-bunnies-v4";
+const CACHE_NAME = "fluffy-bunnies-v5";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
+  "./styles.css?v=5",
   "./app.js",
+  "./app.js?v=5",
   "./manifest.webmanifest",
+  "./manifest.webmanifest?v=5",
   "./icon-192.svg",
+  "./icon-192.svg?v=5",
   "./icon-512.svg"
 ];
 
@@ -31,6 +35,12 @@ self.addEventListener("activate", function (event) {
       );
     }).then(function () {
       return self.clients.claim();
+    }).then(function () {
+      return self.clients.matchAll({ type: "window" }).then(function (clients) {
+        clients.forEach(function (client) {
+          client.postMessage({ type: "FLUFFY_SW_UPDATED", cache: CACHE_NAME });
+        });
+      });
     })
   );
 });
@@ -38,9 +48,9 @@ self.addEventListener("activate", function (event) {
 self.addEventListener("fetch", function (event) {
   if (event.request.method !== "GET") return;
 
-  // Network first so updates show up; cache is the offline fallback.
+  // Always try network first so phones leave the old bunny-to-cloud build behind.
   event.respondWith(
-    fetch(event.request).then(function (response) {
+    fetch(event.request, { cache: "no-store" }).then(function (response) {
       if (response && response.status === 200 && response.type !== "opaque") {
         const copy = response.clone();
         caches.open(CACHE_NAME).then(function (cache) {
