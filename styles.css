@@ -301,8 +301,9 @@ a {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 9rem;
+  min-height: 10.5rem;
   margin-bottom: 1rem;
+  overflow: visible;
 }
 
 .hero-glow {
@@ -328,7 +329,7 @@ a {
 .hero-bunny-wrap {
   position: absolute;
   right: calc(50% - 7.5rem);
-  bottom: 0.2rem;
+  bottom: 0.1rem;
   z-index: 2;
   animation: bunnyBob 5s ease-in-out infinite;
   filter: drop-shadow(0 10px 16px rgba(20, 12, 40, 0.35));
@@ -508,7 +509,7 @@ a {
 .routine-bunny {
   position: absolute;
   width: 4.25rem;
-  height: 4.75rem;
+  height: 5.6rem;
   padding: 0;
   border: none;
   background: transparent;
@@ -529,18 +530,18 @@ a {
 
 .routine-bunny {
   width: 3.6rem;
-  height: 4rem;
+  height: 4.75rem;
   pointer-events: none;
   transition: opacity 2.2s ease, transform 2.8s ease;
 }
 
 .routine-bunny.visible {
-  opacity: 0.62;
+  opacity: 0.72;
 }
 
 .routine-bunny.tiny-tap {
   width: 2.35rem;
-  height: 2.65rem;
+  height: 3.1rem;
 }
 
 @keyframes patrolFloat {
@@ -564,7 +565,7 @@ a {
 .patrol-bunny.sleepy .bunny-svg,
 .routine-bunny.sleepy .bunny-svg {
   animation: bunnySleepyNod 0.95s ease-in-out 1 forwards;
-  transform-origin: 50% 62%;
+  transform-origin: 50% 48%;
   filter: none;
 }
 
@@ -623,7 +624,11 @@ a {
 
 .bunny-svg.tiny {
   width: 2.5rem;
-  height: 2.8rem;
+  height: 3.3rem;
+}
+
+.bunny-fluff-halo {
+  pointer-events: none;
 }
 
 .bunny-eye,

@@ -10,6 +10,108 @@
 
   const bunnyTemplate = document.getElementById("bunny-template");
 
+  // Soft bedtime fur colors for spawned bunnies.
+  const BUNNY_COLORS = [
+    {
+      name: "white",
+      fur: "#f4f1ec",
+      soft: "#faf8f5",
+      ear: "#e8c4c0",
+      belly: "#ffffff",
+      cheek: "#edd4d0",
+      foot: "#ebe6df",
+      nose: "#d4a09a",
+      smile: "#c49890",
+      tail: "#ffffff"
+    },
+    {
+      name: "cream",
+      fur: "#efe2c8",
+      soft: "#f7efdc",
+      ear: "#e0b89a",
+      belly: "#faf3e4",
+      cheek: "#e8c4a8",
+      foot: "#e6d8c0",
+      nose: "#c89878",
+      smile: "#b88870",
+      tail: "#fff8ee"
+    },
+    {
+      name: "fawn",
+      fur: "#e2c4a0",
+      soft: "#eed9bc",
+      ear: "#d4a888",
+      belly: "#f2e4cc",
+      cheek: "#dcb898",
+      foot: "#d4b898",
+      nose: "#b88868",
+      smile: "#a87858",
+      tail: "#f8f0e4"
+    },
+    {
+      name: "ginger",
+      fur: "#d9a878",
+      soft: "#e8c49a",
+      ear: "#c88860",
+      belly: "#f0d8b4",
+      cheek: "#d4a078",
+      foot: "#c89870",
+      nose: "#a87050",
+      smile: "#986048",
+      tail: "#f5ebe0"
+    },
+    {
+      name: "chestnut",
+      fur: "#c49870",
+      soft: "#d4b090",
+      ear: "#b07858",
+      belly: "#e4c8a8",
+      cheek: "#c09070",
+      foot: "#b88868",
+      nose: "#986048",
+      smile: "#885038",
+      tail: "#f0e4d4"
+    },
+    {
+      name: "cocoa",
+      fur: "#a88870",
+      soft: "#c0a088",
+      ear: "#947058",
+      belly: "#d8c0a8",
+      cheek: "#b09078",
+      foot: "#9a7860",
+      nose: "#806048",
+      smile: "#705038",
+      tail: "#efe4d8"
+    },
+    {
+      name: "gray",
+      fur: "#c8c4c0",
+      soft: "#dcd8d4",
+      ear: "#b0a8a4",
+      belly: "#ebe8e4",
+      cheek: "#c4bab4",
+      foot: "#b8b0a8",
+      nose: "#908880",
+      smile: "#807870",
+      tail: "#f4f2f0"
+    },
+    {
+      name: "charcoal",
+      fur: "#8a8682",
+      soft: "#a09c98",
+      ear: "#787470",
+      belly: "#c8c4c0",
+      cheek: "#9a9490",
+      foot: "#7a7672",
+      nose: "#6a6460",
+      smile: "#5a5450",
+      tail: "#e8e4e0"
+    }
+  ];
+
+  let bunnyColorCursor = Math.floor(Math.random() * BUNNY_COLORS.length);
+
   function clamp(n, min, max) {
     return Math.min(max, Math.max(min, n));
   }
@@ -22,9 +124,31 @@
     return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
+  function nextBunnyColor() {
+    // Shuffle through the palette so nearby bunnies tend to differ.
+    bunnyColorCursor = (bunnyColorCursor + 1 + Math.floor(Math.random() * (BUNNY_COLORS.length - 1))) % BUNNY_COLORS.length;
+    return BUNNY_COLORS[bunnyColorCursor];
+  }
+
+  function applyBunnyColor(svg, color) {
+    if (!svg || !color) return;
+    svg.style.setProperty("--bunny-fur", color.fur);
+    svg.style.setProperty("--bunny-soft", color.soft);
+    svg.style.setProperty("--bunny-ear", color.ear);
+    svg.style.setProperty("--bunny-belly", color.belly);
+    svg.style.setProperty("--bunny-cheek", color.cheek);
+    svg.style.setProperty("--bunny-foot", color.foot);
+    svg.style.setProperty("--bunny-nose", color.nose);
+    svg.style.setProperty("--bunny-smile", color.smile);
+    svg.style.setProperty("--bunny-tail", color.tail || "#fff8f2");
+    svg.setAttribute("data-bunny-color", color.name);
+  }
+
   function makeBunnySvg() {
     const frag = bunnyTemplate.content.cloneNode(true);
-    return frag.querySelector("svg");
+    const svg = frag.querySelector("svg");
+    applyBunnyColor(svg, nextBunnyColor());
+    return svg;
   }
 
   /**
@@ -1853,7 +1977,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v16-willow";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v27-head-plus-body";
     var reloading = false;
 
     function fluffyReloadOnce() {
