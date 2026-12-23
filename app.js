@@ -440,6 +440,19 @@
   let breathingClips = [];
   let bedtimeClips = [];
   let storyEntries = [];
+  let narratorSamples = [];
+  const NARRATOR_SAMPLE_FILES = [
+    "sample-01-lauren.mp3",
+    "sample-02-alice.mp3",
+    "sample-03-lily.mp3",
+    "sample-04-matilda.mp3",
+    "sample-05-bella.mp3",
+    "sample-06-jessica.mp3",
+    "sample-07-george.mp3",
+    "sample-08-brian.mp3",
+    "sample-09-roger.mp3",
+    "sample-10-river.mp3"
+  ];
   let guidedVoiceOff = false;
   let bedtimeVoiceEnabled = false;
   let bedtimeVoiceGain = 1;
@@ -637,9 +650,12 @@
         const meditations = audioManifest.filter(function (item) {
           return item && item.section === "meditation";
         });
+        const samples = audioManifest.filter(function (item) {
+          return item && item.section === "samples";
+        });
 
         return Promise.all(
-          breathing.concat(bedtime).concat(stories).concat(meditations).map(function (item) {
+          breathing.concat(bedtime).concat(stories).concat(meditations).concat(samples).map(function (item) {
             const url = audioPath(item.folder, item.filename);
             return probeAudioFile(url).then(function (ok) {
               return { item: item, url: url, ok: ok };
@@ -695,6 +711,24 @@
                 title: r.item.title
               };
             });
+          narratorSamples = results
+            .filter(function (r) {
+              return (
+                r.ok &&
+                r.item.section === "samples" &&
+                r.item.status === "sample" &&
+                NARRATOR_SAMPLE_FILES.indexOf(r.item.filename) !== -1
+              );
+            })
+            .map(function (r) {
+              return {
+                id: r.item.id,
+                filename: r.item.filename,
+                url: r.url,
+                title: r.item.title,
+                voice: r.item.voice || ""
+              };
+            });
           meditationEntries = results
             .filter(function (r) {
               return (
@@ -725,6 +759,7 @@
         breathingClips = [];
         bedtimeClips = [];
         storyEntries = [];
+        narratorSamples = [];
         meditationEntries = [];
         bedtimeVoiceEnabled = false;
         return { breathingCount: 0, bedtimeCount: 0, storyCount: 0, meditationCount: 0 };
@@ -1974,6 +2009,91 @@
     });
   }
 
+
+  const narratorList = document.getElementById("narrator-list");
+
+  function stopNarratorSamples(except) {
+    if (!narratorList) return;
+    narratorList.querySelectorAll("audio").forEach(function (el) {
+      if (el !== except) {
+        try {
+          el.pause();
+          el.currentTime = 0;
+        } catch (_) {
+          /* ignore */
+        }
+      }
+    });
+  }
+
+  function renderNarratorSamples() {
+    if (!narratorList) return;
+    narratorList.innerHTML = "";
+    if (!narratorSamples.length) return;
+
+    narratorSamples.forEach(function (sample, idx) {
+      const row = document.createElement("div");
+      row.className = "story-item";
+
+      const title = document.createElement("span");
+      title.className = "story-name";
+      const name = (sample.title || sample.filename).replace(/^Sample \d+ /, "");
+      title.textContent = idx + 1 + ". " + name;
+
+      const controls = document.createElement("div");
+      controls.className = "story-controls";
+
+      const playBtn = document.createElement("button");
+      playBtn.type = "button";
+      playBtn.className = "btn btn-small";
+      playBtn.setAttribute("aria-label", "Play voice sample " + name);
+      playBtn.textContent = "Play";
+
+      const stopBtn = document.createElement("button");
+      stopBtn.type = "button";
+      stopBtn.className = "btn btn-small btn-ghost";
+      stopBtn.setAttribute("aria-label", "Stop voice sample " + name);
+      stopBtn.textContent = "Stop";
+
+      const audioEl = document.createElement("audio");
+      audioEl.setAttribute("data-narrator-audio", sample.id);
+      audioEl.preload = "metadata";
+      audioEl.src = sample.url;
+      audioEl.volume = STORY_VOLUME_CAP;
+
+      playBtn.addEventListener("click", async function () {
+        stopStandaloneSound();
+        stopSpokenClip();
+        stopStoryPlayback();
+        stopNarratorSamples(audioEl);
+        await resumeAudio();
+        try {
+          audioEl.currentTime = 0;
+        } catch (_) {
+          /* ignore */
+        }
+        const p = audioEl.play();
+        if (p && typeof p.catch === "function") p.catch(function () {});
+      });
+
+      stopBtn.addEventListener("click", function () {
+        try {
+          audioEl.pause();
+          audioEl.currentTime = 0;
+        } catch (_) {
+          /* ignore */
+        }
+      });
+
+      controls.appendChild(playBtn);
+      controls.appendChild(stopBtn);
+      row.appendChild(title);
+      row.appendChild(controls);
+      row.appendChild(audioEl);
+      narratorList.appendChild(row);
+    });
+  }
+
   function hasGuidedMeditation() {
     return !!getGuidedMeditationUrl() && meditationEntries.some(function (item) {
       return item.filename === "guided-breathing-meditation.mp3";
@@ -1994,7 +2114,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v33-head-plus-body";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v34-head-plus-body";
     var reloading = false;
 
     function fluffyReloadOnce() {
@@ -2029,5 +2149,6 @@
     revealGuidedBreathingUi();
     renderMeditations();
     renderStories();
+    renderNarratorSamples();
   });
 })();
