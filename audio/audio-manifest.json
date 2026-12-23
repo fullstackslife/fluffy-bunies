@@ -333,5 +333,16 @@
     "characterEstimate": 2303,
     "status": "rendered",
     "voice": "Lauren (ElevenLabs premade, Friendly Comforting and Soft, voice_id DODLEQrClDo8wCz460ld), single narrator voice"
-  }
+  },
+    {
+        "id": "story-goldilocks-british",
+        "section": "stories",
+        "filename": "story-goldilocks-british.mp3",
+        "folder": "stories",
+        "title": "Goldilocks and the Three Bears (British)",
+        "textFile": "scripts/goldilocks.txt",
+        "characterEstimate": 2303,
+        "status": "rendered",
+        "voice": "Alice (ElevenLabs premade, Clear Engaging Educator, British, voice_id Xb7hH8MSUJpSbSDYk0k2), single narrator voice"
+    }
 ]
