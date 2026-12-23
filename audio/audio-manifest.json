@@ -385,7 +385,7 @@
         "folder": "samples",
         "title": "Sample 04 Lauren",
         "textFile": "samples/README.md",
-        "characterEstimate": 204,
+        "characterEstimate": 101,
         "status": "sample",
         "voice": "Lauren, American female, friendly comforting and soft, voice_id DODLEQrClDo8wCz460ld"
     },
@@ -396,7 +396,7 @@
         "folder": "samples",
         "title": "Sample 05 Alice",
         "textFile": "samples/README.md",
-        "characterEstimate": 204,
+        "characterEstimate": 101,
         "status": "sample",
         "voice": "Alice, British female, clear engaging educator, voice_id Xb7hH8MSUJpSbSDYk0k2"
     },
@@ -407,7 +407,7 @@
         "folder": "samples",
         "title": "Sample 06 Lily",
         "textFile": "samples/README.md",
-        "characterEstimate": 204,
+        "characterEstimate": 101,
         "status": "sample",
         "voice": "Lily, British female, velvety actress, voice_id pFZP5JQG7iQjIQuC4Bku"
     },
@@ -418,7 +418,7 @@
         "folder": "samples",
         "title": "Sample 07 Matilda",
         "textFile": "samples/README.md",
-        "characterEstimate": 204,
+        "characterEstimate": 101,
         "status": "sample",
         "voice": "Matilda, American female, warm knowledgeable, voice_id XrExE9yKIg1WjnnlVkGX"
     },
@@ -429,7 +429,7 @@
         "folder": "samples",
         "title": "Sample 08 Bella",
         "textFile": "samples/README.md",
-        "characterEstimate": 204,
+        "characterEstimate": 101,
         "status": "sample",
         "voice": "Bella, American female, bright warm, voice_id hpp4J3VqNfWAUOO0d1Us"
     },
@@ -440,7 +440,7 @@
         "folder": "samples",
         "title": "Sample 09 Jessica",
         "textFile": "samples/README.md",
-        "characterEstimate": 204,
+        "characterEstimate": 101,
         "status": "sample",
         "voice": "Jessica, American female, young playful warm, voice_id cgSgspJ2msm6clMCkdW9"
     },
@@ -451,7 +451,7 @@
         "folder": "samples",
         "title": "Sample 10 George",
         "textFile": "samples/README.md",
-        "characterEstimate": 204,
+        "characterEstimate": 101,
         "status": "sample",
         "voice": "George, British male, warm captivating storyteller, voice_id JBFqnCBsd6RMkjVDRZzb"
     },
@@ -462,7 +462,7 @@
         "folder": "samples",
         "title": "Sample 11 Brian",
         "textFile": "samples/README.md",
-        "characterEstimate": 204,
+        "characterEstimate": 101,
         "status": "sample",
         "voice": "Brian, American male, deep resonant comforting, voice_id nPczCjzI2devNBz1zQrb"
     },
@@ -473,7 +473,7 @@
         "folder": "samples",
         "title": "Sample 12 Roger",
         "textFile": "samples/README.md",
-        "characterEstimate": 204,
+        "characterEstimate": 101,
         "status": "sample",
         "voice": "Roger, American male, laid-back resonant, voice_id CwhRBWXzGAHq8TQ4Fs17"
     },
@@ -484,7 +484,7 @@
         "folder": "samples",
         "title": "Sample 13 River",
         "textFile": "samples/README.md",
-        "characterEstimate": 204,
+        "characterEstimate": 101,
         "status": "sample",
         "voice": "River, American, calm relaxed neutral, voice_id SAz9YHcvj6GT2YYXdXww"
     }
