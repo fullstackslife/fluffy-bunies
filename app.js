@@ -1994,7 +1994,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v31-head-plus-body";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v32-head-plus-body";
     var reloading = false;
 
     function fluffyReloadOnce() {
