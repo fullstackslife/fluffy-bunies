@@ -431,6 +431,7 @@
   // ---------------------------------------------------------------------------
 
   const SPOKEN_VOLUME_CAP = 0.22;
+  const STORY_VOLUME_CAP = 0.65;
   const ROUTINE_SPOKEN_VOLUME_CAP = 0.1;
   const SPOKEN_PLAYBACK_RATE = 0.85;
   const MANIFEST_URL = "audio/audio-manifest.json";
@@ -1921,7 +1922,7 @@
       audioEl.setAttribute("data-story-audio", story.id);
       audioEl.preload = "metadata";
       audioEl.src = story.url;
-      audioEl.volume = SPOKEN_VOLUME_CAP;
+      audioEl.volume = STORY_VOLUME_CAP;
       audioEl.playbackRate = SPOKEN_PLAYBACK_RATE;
       audioEl.preservesPitch = true;
 
@@ -1993,7 +1994,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v28-head-plus-body";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v29-head-plus-body";
     var reloading = false;
 
     function fluffyReloadOnce() {
