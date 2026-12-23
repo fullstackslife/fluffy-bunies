@@ -322,5 +322,16 @@
     "textFile": "samples/README.md",
     "characterEstimate": 296,
     "status": "sample"
+  },
+  {
+    "id": "story-goldilocks",
+    "section": "stories",
+    "filename": "story-goldilocks.mp3",
+    "folder": "stories",
+    "title": "Goldilocks and the Three Bears",
+    "textFile": "scripts/goldilocks.txt",
+    "characterEstimate": 2498,
+    "status": "rendered",
+    "voice": "Willow narrator, George Papa Bear, Lily Mama Bear, Will Baby Bear, Jessica Goldilocks (ElevenLabs)"
   }
 ]

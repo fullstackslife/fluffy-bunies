@@ -432,6 +432,7 @@
 
   const SPOKEN_VOLUME_CAP = 0.22;
   const ROUTINE_SPOKEN_VOLUME_CAP = 0.1;
+  const SPOKEN_PLAYBACK_RATE = 0.85;
   const MANIFEST_URL = "audio/audio-manifest.json";
   const audioAvailability = Object.create(null);
   let audioManifest = [];
@@ -530,6 +531,8 @@
     const cap = opts.routine ? ROUTINE_SPOKEN_VOLUME_CAP : SPOKEN_VOLUME_CAP;
     stopSpokenClip(false);
     const el = new Audio(url);
+    el.playbackRate = SPOKEN_PLAYBACK_RATE;
+    el.preservesPitch = true;
     el.preload = "auto";
     const scale = volumeScale == null ? 1 : clamp(volumeScale, 0, 1);
     const target = clamp(cap * scale, 0, cap);
@@ -751,6 +754,7 @@
       paused: false,
       phaseIndex: 0,
       phaseStart: 0,
+      timeScale: 1,
       cycles: 0,
       raf: null,
       peekTimer: null,
@@ -834,12 +838,13 @@
         return;
       }
       const phase = BREATH_PHASES[state.phaseIndex];
+      const phaseSeconds = phase.seconds * state.timeScale;
       const elapsed = (Date.now() - state.phaseStart) / 1000;
-      const left = Math.ceil(phase.seconds - elapsed);
+      const left = Math.ceil(phaseSeconds - elapsed);
       phaseEl.textContent = phase.name;
       countEl.textContent = left > 0 ? String(left) : "";
 
-      if (elapsed >= phase.seconds) {
+      if (elapsed >= phaseSeconds) {
         state.phaseIndex = (state.phaseIndex + 1) % BREATH_PHASES.length;
         if (state.phaseIndex === 0) {
           state.cycles += 1;
@@ -860,6 +865,7 @@
       state.paused = false;
       state.phaseIndex = 0;
       state.phaseStart = Date.now();
+      state.timeScale = startOpts.timeScale > 0 ? startOpts.timeScale : 1;
       state.cycles = 0;
       state.endAt = startOpts.durationMs ? Date.now() + startOpts.durationMs : 0;
       setPhaseClass(BREATH_PHASES[0].className);
@@ -1302,7 +1308,7 @@
     const locked = await requestWakeLock();
     if (!locked) showWakeTipOnce();
 
-    routineBreather.start({ durationMs: BREATHE_PHASE_MS });
+    routineBreather.start({ durationMs: BREATHE_PHASE_MS, timeScale: isRoutineNoSound() ? 1 : 1 / SPOKEN_PLAYBACK_RATE });
     routine.raf = requestAnimationFrame(tickRoutine);
   }
 
@@ -1492,7 +1498,9 @@
     guidedVoiceOff = !!(voiceOffToggle && voiceOffToggle.checked);
     pageGuidedActive = true;
     pageGuidedPaused = false;
-    pageBreather.start({});
+    pageBreather.start({
+      timeScale: guidedVoiceOff ? 1 : 1 / SPOKEN_PLAYBACK_RATE
+    });
     if (btnGuidedBreathe) btnGuidedBreathe.textContent = "Pause";
 
     if (guidedVoiceOff) return;
@@ -1642,6 +1650,8 @@
       audioEl.preload = "none";
       audioEl.src = item.url;
       audioEl.volume = SPOKEN_VOLUME_CAP;
+      audioEl.playbackRate = SPOKEN_PLAYBACK_RATE;
+      audioEl.preservesPitch = true;
 
       async function playThis() {
         pageBreather.stop();
@@ -1656,6 +1666,8 @@
         } catch (_) {
           /* ignore */
         }
+        audioEl.playbackRate = SPOKEN_PLAYBACK_RATE;
+        audioEl.preservesPitch = true;
         const playPromise = audioEl.play();
         if (playPromise && typeof playPromise.catch === "function") {
           playPromise.catch(function () {
@@ -1910,6 +1922,8 @@
       audioEl.preload = "metadata";
       audioEl.src = story.url;
       audioEl.volume = SPOKEN_VOLUME_CAP;
+      audioEl.playbackRate = SPOKEN_PLAYBACK_RATE;
+      audioEl.preservesPitch = true;
 
       playBtn.addEventListener("click", async function () {
         stopStandaloneSound();
@@ -1922,6 +1936,8 @@
         } catch (_) {
           /* ignore */
         }
+        audioEl.playbackRate = SPOKEN_PLAYBACK_RATE;
+        audioEl.preservesPitch = true;
         const playPromise = audioEl.play();
         if (playPromise && typeof playPromise.catch === "function") {
           playPromise.catch(function () {
@@ -1977,7 +1993,7 @@
   // ---------------------------------------------------------------------------
 
   if ("serviceWorker" in navigator) {
-    var fluffyReloadKey = "fluffy-sw-reloaded-v27-head-plus-body";
+    var fluffyReloadKey = "fluffy-sw-reloaded-v28-head-plus-body";
     var reloading = false;
 
     function fluffyReloadOnce() {
