@@ -59,6 +59,28 @@
     writeStorage(STORAGE_KEY, "1");
   }
 
+  function injectPlusStyles() {
+    if (document.getElementById("plus-tier-styles")) return;
+    const style = document.createElement("style");
+    style.id = "plus-tier-styles";
+    style.textContent = [
+      ".plus-badge { display: inline-block; margin-left: 0.5rem; padding: 0.12rem 0.55rem; border-radius: 999px; border: 1px solid rgba(240, 217, 168, 0.35); background: rgba(58, 47, 92, 0.75); color: #f0d9a8; font-size: 0.72rem; font-weight: 600; letter-spacing: 0.04em; vertical-align: middle; }",
+      ".plus-note { margin: 0; color: #b0a8c4; font-size: 0.92rem; }",
+      ".paywall-dialog { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; padding: 1.25rem; background: rgba(7, 11, 20, 0.82); opacity: 0; transition: opacity 0.25s ease; }",
+      ".paywall-dialog[hidden] { display: none; }",
+      ".paywall-dialog.show { opacity: 1; }",
+      ".paywall-panel { width: 100%; max-width: 28rem; padding: 1.5rem; border-radius: 1.85rem; border: 1px solid rgba(232, 160, 168, 0.2); background: linear-gradient(160deg, #24203a, #1a2240 65%, #2a2448); box-shadow: 0 14px 42px rgba(8, 6, 24, 0.5); transform: translateY(0.6rem); transition: transform 0.25s ease; }",
+      ".paywall-dialog.show .paywall-panel { transform: translateY(0); }",
+      ".paywall-panel h2 { margin: 0 0 0.75rem; color: #f0d9a8; }",
+      ".paywall-panel p { margin: 0 0 0.75rem; color: #e4dff0; }",
+      ".paywall-actions { margin-top: 1.15rem; }",
+      "@media (prefers-reduced-motion: reduce) { .paywall-dialog, .paywall-panel { transition-duration: 0.35s !important; } }"
+    ].join("\n");
+    document.head.appendChild(style);
+  }
+
+  injectPlusStyles();
+
   function capturePlusReturn() {
     try {
       if (typeof URLSearchParams !== "function") return;
