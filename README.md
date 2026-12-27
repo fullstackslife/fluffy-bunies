@@ -42,6 +42,10 @@ python3 -m http.server 8080
 
 Then visit `http://localhost:8080`.
 
+## Fluffy Bunnies Plus (paid tier prep)
+
+See `PAID_TIER.md` for the tier structure, price prep, audio gaps, and the `PAYMENT_LINK` placeholder. The tier ships dark until `PAYMENT_LINK` in `tier-config.js` is a real https link. No price is final.
+
 ## Deploy
 
 Live at [https://fluffybunnies.site/](https://fluffybunnies.site/). Published with GitHub Pages from the `main` branch, site root. Fallback GitHub Pages address: https://fullstackslife.github.io/fluffy-bunies/
