@@ -10,10 +10,10 @@
   <title>Don't Think About Fluffy Bunnies</title>
   <meta http-equiv="Cache-Control" content="no-cache">
   <link rel="canonical" href="https://fluffybunnies.site/">
-  <link rel="manifest" href="manifest.webmanifest?v=34">
-  <link rel="icon" href="icon-192.svg?v=34" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon-192.svg?v=34">
-  <link rel="stylesheet" href="styles.css?v=34">
+  <link rel="manifest" href="manifest.webmanifest?v=35">
+  <link rel="icon" href="icon-192.svg?v=35" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.svg?v=35">
+  <link rel="stylesheet" href="styles.css?v=35">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -260,6 +260,13 @@
         <div class="story-list" id="story-list"></div>
       </section>
 
+      <!-- More Stories (Fluffy Bunnies Plus, hidden until PAYMENT_LINK is real) -->
+      <section class="section card" id="plus" aria-labelledby="plus-title" hidden>
+        <h2 id="plus-title">More Stories</h2>
+        <p class="section-lead">Five new bedtime stories with Fluffy Bunnies Plus. Everything free today stays free.</p>
+        <div class="story-list" id="plus-list"></div>
+      </section>
+
       <section class="section card" id="voices" aria-labelledby="voices-title">
         <h2 id="voices-title">Choose Our Story Voice</h2>
         <p class="section-lead">Ten voices, one little line each. Listen together and pick who tells the stories.</p>
@@ -367,7 +374,26 @@
     </button>
   </div>
 
-                  <template id="bunny-template">
+  <!-- Fluffy Bunnies Plus unlock dialog -->
+  <div
+    id="paywall-dialog"
+    class="paywall-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="paywall-title"
+    hidden>
+    <div class="paywall-panel">
+      <h2 id="paywall-title">Fluffy Bunnies Plus</h2>
+      <p>Everything on this page stays free. Plus adds five new bedtime stories.</p>
+      <p>Checkout opens in a new tab. Price and plan choices are shown on the checkout page. After you pay, come back here to listen.</p>
+      <div class="btn-row paywall-actions">
+        <a class="btn btn-primary" id="paywall-link" href="#" target="_blank" rel="noopener">Go to secure checkout</a>
+        <button type="button" class="btn btn-ghost" id="paywall-close">Not now</button>
+      </div>
+    </div>
+  </div>
+
+  <template id="bunny-template">
     <svg class="bunny-svg" viewBox="0 0 80 118" width="64" height="94" aria-hidden="true" focusable="false">
       <!-- fluffy body under the deployed head -->
       <ellipse class="bunny-fluff-halo" cx="40" cy="92" rx="34" ry="28" fill="var(--bunny-fur, #f2e4f4)" opacity="0.14"/>
@@ -403,5 +429,7 @@
   </template>
 
   <script src="app.js?v=34" defer></script>
+  <script src="tier-config.js?v=35" defer></script>
+  <script src="plus-tier.js?v=35" defer></script>
 </body>
 </html>
